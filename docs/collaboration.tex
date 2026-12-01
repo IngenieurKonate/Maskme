@@ -1,0 +1,729 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
+\documentclass[
+  french,
+]{article}
+\usepackage{xcolor}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{color}
+\usepackage{fancyvrb}
+\newcommand{\VerbBar}{|}
+\newcommand{\VERB}{\Verb[commandchars=\\\{\}]}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\}}
+% Add ',fontsize=\small' for more characters per line
+\newenvironment{Shaded}{}{}
+\newcommand{\AlertTok}[1]{\textcolor[rgb]{1.00,0.00,0.00}{\textbf{#1}}}
+\newcommand{\AnnotationTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\AttributeTok}[1]{\textcolor[rgb]{0.49,0.56,0.16}{#1}}
+\newcommand{\BaseNTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\BuiltInTok}[1]{\textcolor[rgb]{0.00,0.50,0.00}{#1}}
+\newcommand{\CharTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\CommentTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textit{#1}}}
+\newcommand{\CommentVarTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\ConstantTok}[1]{\textcolor[rgb]{0.53,0.00,0.00}{#1}}
+\newcommand{\ControlFlowTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{\textbf{#1}}}
+\newcommand{\DataTypeTok}[1]{\textcolor[rgb]{0.56,0.13,0.00}{#1}}
+\newcommand{\DecValTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\DocumentationTok}[1]{\textcolor[rgb]{0.73,0.13,0.13}{\textit{#1}}}
+\newcommand{\ErrorTok}[1]{\textcolor[rgb]{1.00,0.00,0.00}{\textbf{#1}}}
+\newcommand{\ExtensionTok}[1]{#1}
+\newcommand{\FloatTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\FunctionTok}[1]{\textcolor[rgb]{0.02,0.16,0.49}{#1}}
+\newcommand{\ImportTok}[1]{\textcolor[rgb]{0.00,0.50,0.00}{\textbf{#1}}}
+\newcommand{\InformationTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\KeywordTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{\textbf{#1}}}
+\newcommand{\NormalTok}[1]{#1}
+\newcommand{\OperatorTok}[1]{\textcolor[rgb]{0.40,0.40,0.40}{#1}}
+\newcommand{\OtherTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{#1}}
+\newcommand{\PreprocessorTok}[1]{\textcolor[rgb]{0.74,0.48,0.00}{#1}}
+\newcommand{\RegionMarkerTok}[1]{#1}
+\newcommand{\SpecialCharTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\SpecialStringTok}[1]{\textcolor[rgb]{0.73,0.40,0.53}{#1}}
+\newcommand{\StringTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\VariableTok}[1]{\textcolor[rgb]{0.10,0.09,0.49}{#1}}
+\newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\WarningTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\usepackage{longtable,booktabs,array}
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\ifLuaTeX
+\usepackage[bidi=basic]{babel}
+\else
+\usepackage[bidi=default]{babel}
+\fi
+% get rid of language-specific shorthands (see #6817):
+\let\LanguageShortHands\languageshorthands
+\def\languageshorthands#1{}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{fontspec}
+\setmainfont{DejaVu Serif}[Scale=0.92]
+\setsansfont{DejaVu Sans}
+\setmonofont{DejaVu Sans Mono}[Scale=0.85]
+\usepackage{xcolor}
+\definecolor{codebg}{RGB}{245,246,248}
+\definecolor{accent}{RGB}{31,78,121}
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries\sffamily\color{accent}}{}{0em}{}[\titlerule]
+\titleformat{\subsection}{\large\bfseries\sffamily\color{accent}}{}{0em}{}
+\usepackage{fancyvrb}
+\usepackage{fvextra}
+\fvset{fontsize=\scriptsize}
+\RecustomVerbatimEnvironment{verbatim}{Verbatim}{fontsize=\scriptsize,frame=single,framesep=2mm,rulecolor=\color{black!15}}
+\renewcommand{\arraystretch}{1.3}
+\AtBeginEnvironment{longtable}{\small}
+\usepackage{fancyhdr}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily Maskme}\fancyhead[R]{\small\sffamily Collaboration}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\emergencystretch}{3em}
+\usepackage{needspace}
+\usepackage{etoolbox}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+\hypersetup{
+  pdftitle={Collaboration : Maskme},
+  pdflang={fr},
+  colorlinks=true,
+  linkcolor={accent},
+  filecolor={Maroon},
+  citecolor={Blue},
+  urlcolor={accent},
+  pdfcreator={LaTeX via pandoc}}
+
+\title{Collaboration : Maskme}
+\usepackage{etoolbox}
+\makeatletter
+\providecommand{\subtitle}[1]{% add subtitle to \maketitle
+  \apptocmd{\@title}{\par {\large #1 \par}}{}{}
+}
+\makeatother
+\subtitle{Organisation du travail entre Bachirou et Karamo}
+\author{}
+\date{Décembre 2026}
+
+\begin{document}
+\maketitle
+
+{
+\hypersetup{linkcolor=black}
+\setcounter{tocdepth}{2}
+\tableofcontents
+}
+Ce document organise le travail entre Bachirou et Karamo : qui fait
+quoi, et comment on travaille ensemble.
+
+Le besoin et le périmètre du projet sont décrits dans PRD.md. Le contrat
+d'interfaces, que le code de chacun doit respecter, se trouve dans
+PRD.md, section 12.
+
+\Needspace{14\baselineskip}\subsection{1. Équipe}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.1765}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.5294}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2941}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Membre
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Responsabilités
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Branches
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{Bachirou} & Préparation des données, modèle principal, métriques
+et performances CPU du modèle principal, code d'évaluation commun,
+détecteur CamemBERT & \texttt{feature/\allowbreak{}data-\allowbreak{}preparation},
+\texttt{feature/\allowbreak{}main-\allowbreak{}model} \\
+\textbf{Karamo} & Modèle baseline, métriques et performances CPU de la
+baseline, application web (services + Streamlit), choix du LLM &
+\texttt{feature/\allowbreak{}baseline\_\allowbreak{}model}, \texttt{feature/\allowbreak{}app} \\
+\end{longtable}
+
+\Needspace{14\baselineskip}\subsection{2. Répartition des tâches}
+
+\Needspace{14\baselineskip}\subsubsection{2.1 Bachirou}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.0800}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.4000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3200}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Tâche
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Fichiers
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Branche
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+B0 & Explorer les datasets (structure, étiquettes, longueur des textes,
+petites expériences) et fixer la conversion des étiquettes de la section
+12.1 du PRD & \texttt{notebooks/\allowbreak{}00\_\allowbreak{}data\_\allowbreak{}exploration.\allowbreak{}ipynb} &
+\texttt{feature/\allowbreak{}data-\allowbreak{}preparation} \\
+B1 & Télécharger les datasets bruts vers \texttt{data/\allowbreak{}raw/\allowbreak{}} du Drive &
+\texttt{scripts/\allowbreak{}data/\allowbreak{}loader.\allowbreak{}py} & \texttt{feature/\allowbreak{}data-\allowbreak{}preparation} \\
+B2 & Filtrer le français, convertir les étiquettes vers les 5
+catégories, fusionner les entités adjacentes (voir PRD 12.1) &
+\texttt{scripts/\allowbreak{}data/\allowbreak{}cleaning.\allowbreak{}py} & \texttt{feature/\allowbreak{}data-\allowbreak{}preparation} \\
+B3 & Découper en train / validation / test (80 / 10 / 10, graine 42) et
+écrire les splits sur le Drive & \texttt{scripts/\allowbreak{}data/\allowbreak{}splitting.\allowbreak{}py} &
+\texttt{feature/\allowbreak{}data-\allowbreak{}preparation} \\
+B4 & Convertir les entités (positions en caractères) en étiquettes BIO
+par token pour l'entraînement & \texttt{scripts/\allowbreak{}data/\allowbreak{}alignment.\allowbreak{}py} &
+\texttt{feature/\allowbreak{}data-\allowbreak{}preparation} \\
+B5 & Rédiger le jeu de test manuel (environ 50 textes réalistes) &
+\texttt{data/\allowbreak{}splits/\allowbreak{}test\_\allowbreak{}manuel.\allowbreak{}jsonl} (Drive) &
+\texttt{feature/\allowbreak{}data-\allowbreak{}preparation} \\
+B6 & Notebook de préparation : exécution de B1 à B5, statistiques par
+catégorie sur les splits &
+\texttt{notebooks/\allowbreak{}01\_\allowbreak{}data\_\allowbreak{}preparation.\allowbreak{}ipynb} &
+\texttt{feature/\allowbreak{}data-\allowbreak{}preparation} \\
+B7 & Code d'évaluation commun : métriques par entité et performances CPU
+& \texttt{scripts/\allowbreak{}evaluation/\allowbreak{}metrics.\allowbreak{}py},
+\texttt{scripts/\allowbreak{}evaluation/\allowbreak{}cpu\_\allowbreak{}performance.\allowbreak{}py},
+\texttt{configs/\allowbreak{}evaluation.\allowbreak{}yaml} & \texttt{feature/\allowbreak{}main-\allowbreak{}model} \\
+B8 & Détecteur CamemBERT commun aux deux modèles (passages avec
+chevauchement, regroupement, fusion) &
+\texttt{src/\allowbreak{}models/\allowbreak{}camembert\_\allowbreak{}detector.\allowbreak{}py} &
+\texttt{feature/\allowbreak{}main-\allowbreak{}model} \\
+B9 & Entraînement du modèle principal (fine-tuning complet) &
+\texttt{scripts/\allowbreak{}models/\allowbreak{}main\_\allowbreak{}model/\allowbreak{}train.\allowbreak{}py},
+\texttt{configs/\allowbreak{}main\_\allowbreak{}model.\allowbreak{}yaml},
+\texttt{notebooks/\allowbreak{}03\_\allowbreak{}main\_\allowbreak{}model.\allowbreak{}ipynb} &
+\texttt{feature/\allowbreak{}main-\allowbreak{}model} \\
+B10 & Métriques et performances CPU du modèle principal &
+\texttt{reports/\allowbreak{}main\_\allowbreak{}model/\allowbreak{}} & \texttt{feature/\allowbreak{}main-\allowbreak{}model} \\
+B11 & Tests unitaires de ses modules & \texttt{tests/\allowbreak{}test\_\allowbreak{}data.\allowbreak{}py},
+\texttt{tests/\allowbreak{}test\_\allowbreak{}detector.\allowbreak{}py}, \texttt{tests/\allowbreak{}test\_\allowbreak{}evaluation.\allowbreak{}py},
+\texttt{tests/\allowbreak{}test\_\allowbreak{}main\_\allowbreak{}model.\allowbreak{}py} & branche concernée \\
+\end{longtable}
+
+\Needspace{14\baselineskip}\subsubsection{2.2 Karamo}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.0800}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.4000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3200}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Tâche
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Fichiers
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Branche
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+K1 & Service d'anonymisation : masquage numéroté et démasquage (voir PRD
+12.6) & \texttt{src/\allowbreak{}services/\allowbreak{}anonymisation\_\allowbreak{}service.\allowbreak{}py} &
+\texttt{feature/\allowbreak{}app} \\
+K2 & Lecture des fichiers \texttt{.\allowbreak{}txt} et \texttt{.\allowbreak{}pdf} &
+\texttt{src/\allowbreak{}services/\allowbreak{}file\_\allowbreak{}reader\_\allowbreak{}service.\allowbreak{}py} & \texttt{feature/\allowbreak{}app} \\
+K3 & Choix du LLM, service d'envoi des messages, ajout du client dans
+\texttt{requirements.\allowbreak{}txt} & \texttt{src/\allowbreak{}services/\allowbreak{}chat\_\allowbreak{}service.\allowbreak{}py} &
+\texttt{feature/\allowbreak{}app} \\
+K4 & Page Masquage et page Chat, d'abord avec un détecteur provisoire
+(quelques regex qui implémentent \texttt{Detector}) &
+\texttt{src/\allowbreak{}app/\allowbreak{}app.\allowbreak{}py}, \texttt{src/\allowbreak{}app/\allowbreak{}pages/\allowbreak{}} &
+\texttt{feature/\allowbreak{}app} \\
+K5 & Entraînement de la baseline (encodeur gelé, tête entraînée) &
+\texttt{scripts/\allowbreak{}models/\allowbreak{}baseline\_\allowbreak{}model/\allowbreak{}train.\allowbreak{}py},
+\texttt{configs/\allowbreak{}baseline\_\allowbreak{}model.\allowbreak{}yaml},
+\texttt{notebooks/\allowbreak{}02\_\allowbreak{}baseline\_\allowbreak{}model.\allowbreak{}ipynb} &
+\texttt{feature/\allowbreak{}baseline\_\allowbreak{}model} \\
+K6 & Métriques et performances CPU de la baseline &
+\texttt{reports/\allowbreak{}baseline\_\allowbreak{}model/\allowbreak{}} & \texttt{feature/\allowbreak{}baseline\_\allowbreak{}model} \\
+K7 & Brancher \texttt{CamembertDetector} dans l'application à la place
+du détecteur provisoire & \texttt{src/\allowbreak{}app/\allowbreak{}} & \texttt{feature/\allowbreak{}app} \\
+K8 & Tests unitaires de ses modules &
+\texttt{tests/\allowbreak{}test\_\allowbreak{}anonymisation\_\allowbreak{}service.\allowbreak{}py},
+\texttt{tests/\allowbreak{}test\_\allowbreak{}file\_\allowbreak{}reader\_\allowbreak{}service.\allowbreak{}py},
+\texttt{tests/\allowbreak{}test\_\allowbreak{}chat\_\allowbreak{}service.\allowbreak{}py},
+\texttt{tests/\allowbreak{}test\_\allowbreak{}baseline\_\allowbreak{}model.\allowbreak{}py} & branche concernée \\
+\end{longtable}
+
+\Needspace{14\baselineskip}\subsubsection{2.3 Tâches communes}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.1000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+ID
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Tâche
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Fichiers
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+C1 & Comparaison des deux modèles : métriques par catégorie, erreurs
+typiques, performances CPU mesurées \textbf{sur la même machine} &
+\texttt{notebooks/\allowbreak{}04\_\allowbreak{}comparaison.\allowbreak{}ipynb}, \texttt{reports/\allowbreak{}comparaison/\allowbreak{}},
+\texttt{reports/\allowbreak{}figures/\allowbreak{}} \\
+C2 & Relecture des Pull Requests de l'autre & GitHub \\
+C3 & Finalisation du README, démonstration de bout en bout &
+\texttt{README.\allowbreak{}md} \\
+\end{longtable}
+
+\Needspace{14\baselineskip}\subsubsection{2.4 Planning et jalons}
+
+\begin{verbatim}
+              Semaine 1                              Semaine 2
+        J1   J2   J3   J4   J5   J6   J7   J8   J9   J10  J11  J12  J13  J14
+Bach.   [ B0 à B6 : données ]
+                       [ B7, B8 : éval + détecteur ]
+                                 [ B9, B10 : modèle principal      ]
+Kara.   [ K1 à K4 : services + application  ]
+                       [ K5, K6 : baseline               ]
+                                                    [ K7 ]
+Tous                                                          [ C1, C3     ]
+                  M1             M2             M3        M4             M5
+\end{verbatim}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1136}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.1136}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.4318}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.3409}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Jalon
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Jour
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Condition
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Ce que ça débloque
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{M1} & J3 & Splits sur le Drive,
+\texttt{feature/\allowbreak{}data-\allowbreak{}preparation} fusionnée dans \texttt{main} & Karamo
+peut entraîner la baseline \\
+\textbf{M2} & J6 & \texttt{CamembertDetector} et le code d'évaluation
+fusionnés dans \texttt{main} & Évaluation des deux modèles, intégration
+dans l'application \\
+\textbf{M3} & J9 & Deux modèles entraînés sur le Drive, métriques dans
+\texttt{reports/\allowbreak{}} & Comparaison \\
+\textbf{M4} & J11 & Application fonctionnelle avec le vrai détecteur &
+Démonstration \\
+\textbf{M5} & J14 & Comparaison terminée, toutes les branches
+fusionnées, README final & Rendu \\
+\end{longtable}
+
+\textbf{Dépendances à surveiller} : la baseline attend M1, et
+l'intégration de l'application attend M2. En attendant, Karamo avance
+sur les services et l'application avec le détecteur provisoire. Le
+contrat d'interfaces (PRD, section 12) garantit que le passage au vrai
+détecteur ne change rien d'autre.
+
+\Needspace{14\baselineskip}\subsection{3. Méthode de travail}
+
+\Needspace{14\baselineskip}\subsubsection{3.1 Vue d'ensemble}
+
+\begin{verbatim}
+ ┌──────────────────┐                  ┌──────────────┐                  ┌──────────────────┐
+ │   PC Bachirou    │ ◀──────────────▶ │    GitHub    │ ◀──────────────▶ │    PC Karamo     │
+ │     VS Code      │   push / pull    │     code     │   push / pull    │     VS Code      │
+ └────────┬─────────┘                  └──────────────┘                  └────────┬─────────┘
+          │ kernel Colab                                                          │ kernel Colab
+          ▼                                                                       ▼
+ ┌──────────────────┐                                                    ┌──────────────────┐
+ │   Colab GPU T4   │                                                    │   Colab GPU T4   │
+ └────────┬─────────┘                                                    └────────┬─────────┘
+          │ drive.mount                                                           │ drive.mount
+          │                   ┌──────────────────────────────┐                    │
+          └─────────────────▶ │     Google Drive partagé     │ ◀──────────────────┘
+                              │   data/  models/  reports/   │
+                              └──────────────────────────────┘
+\end{verbatim}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Espace
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Rôle
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Contenu
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{Ordinateur local} & Développement, application, mesures CPU & Le
+dépôt cloné, le fichier \texttt{.\allowbreak{}env} \\
+\textbf{GitHub} & Code partagé et historique & Code, notebooks, configs,
+docs, petits rapports (JSON, PNG) \\
+\textbf{Google Drive} & Stockage des fichiers lourds & Datasets, splits,
+modèles, checkpoints, prédictions \\
+\textbf{Google Colab} & Calcul GPU & Rien n'y est stocké durablement \\
+\end{longtable}
+
+\textbf{Règle d'or} : aucun fichier lourd sur GitHub, aucun code sur le
+Drive.
+
+\Needspace{14\baselineskip}\subsubsection{3.2 Installation (à faire une fois)}
+
+\textbf{Drive (Karamo uniquement)}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Dans Google Drive (web), créer les dossiers
+  \texttt{Mon\ Drive/\allowbreak{}Colab\_\allowbreak{}projects/\allowbreak{}projet\_\allowbreak{}nlp\_\allowbreak{}bdia3/\allowbreak{}}.
+\item
+  Sur le dossier partagé \texttt{Maskme}, choisir \textbf{Organiser
+  \textgreater{} Ajouter un raccourci} et le placer dans
+  \texttt{projet\_\allowbreak{}nlp\_\allowbreak{}bdia3/\allowbreak{}}.
+\end{enumerate}
+
+Le chemin Colab est alors le même pour les deux membres :
+\texttt{/\allowbreak{}content/\allowbreak{}drive/\allowbreak{}MyDrive/\allowbreak{}Colab\_\allowbreak{}projects/\allowbreak{}projet\_\allowbreak{}nlp\_\allowbreak{}bdia3/\allowbreak{}Maskme}.
+Les notebooks fonctionnent sans modification.
+
+\textbf{Dépôt local}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{git clone https}\OperatorTok{://}\NormalTok{github}\OperatorTok{.}\FunctionTok{com}\OperatorTok{/}\NormalTok{IngenieurKonate}\OperatorTok{/}\NormalTok{Maskme}\OperatorTok{.}\FunctionTok{git}
+\FunctionTok{cd}\NormalTok{ Maskme}
+\NormalTok{python }\OperatorTok{{-}}\NormalTok{m venv }\OperatorTok{.}\FunctionTok{venv}
+\OperatorTok{.}\FunctionTok{venv}\NormalTok{\textbackslash{}Scripts\textbackslash{}Activate}\OperatorTok{.}\FunctionTok{ps1}
+\NormalTok{pip install }\OperatorTok{{-}}\NormalTok{r requirements\_dev}\OperatorTok{.}\FunctionTok{txt}
+\FunctionTok{copy} \OperatorTok{.}\FunctionTok{env}\OperatorTok{.}\FunctionTok{example} \OperatorTok{.}\FunctionTok{env}
+\end{Highlighting}
+\end{Shaded}
+
+Puis remplir \texttt{.\allowbreak{}env} avec son propre chemin local vers le dossier
+Drive, par exemple :
+
+\begin{verbatim}
+RACINE_DRIVE=G:/Mon Drive/Colab_projects/projet_nlp_bdia3/Maskme
+\end{verbatim}
+
+\textbf{VS Code} : installer les extensions \textbf{Python},
+\textbf{Jupyter} et \textbf{Google Colab}.
+
+\Needspace{14\baselineskip}\subsubsection{3.3 GitHub : branches et Pull Requests}
+
+\begin{verbatim}
+feature/data-preparation   ●──●──●──┐
+                                    │ PR (M1)
+main  ──────────────────────────────●───────────●──────────────●────▶
+                                                ▲              ▲
+feature/main-model                 ●──●──●──●───┘ PR (M2)      │
+                                                               │ PR
+feature/baseline_model, feature/app   ●──●──●──●──●──●──●──●───┘
+\end{verbatim}
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{main} contient uniquement du code relu et fonctionnel.
+  \textbf{On ne pousse jamais directement sur \texttt{main}.}
+\item
+  Chaque membre travaille sur ses deux branches :
+\end{itemize}
+
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+Branche & Responsable & Contenu \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{feature/\allowbreak{}data-\allowbreak{}preparation} & Bachirou & B0 à B6 \\
+\texttt{feature/\allowbreak{}main-\allowbreak{}model} & Bachirou & B7 à B10 \\
+\texttt{feature/\allowbreak{}baseline\_\allowbreak{}model} & Karamo & K5, K6 \\
+\texttt{feature/\allowbreak{}app} & Karamo & K1 à K4, K7 \\
+\end{longtable}
+
+\textbf{Cycle de travail}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{git }\ControlFlowTok{switch}\NormalTok{ feature}\OperatorTok{/}\NormalTok{app             }\CommentTok{\# se placer sur sa branche}
+\NormalTok{git pull                           }\CommentTok{\# récupérer son propre travail}
+\NormalTok{git merge origin}\OperatorTok{/}\NormalTok{main              }\CommentTok{\# intégrer ce que l\textquotesingle{}autre a fusionné (après un git fetch)}
+\CommentTok{\# ... travailler ...}
+\NormalTok{git add }\OperatorTok{\textless{}}\NormalTok{fichiers}\OperatorTok{\textgreater{}}
+\NormalTok{git commit }\OperatorTok{{-}}\NormalTok{m }\StringTok{"feat(app): page de masquage avec aperçu des entités"}
+\NormalTok{git push}
+\end{Highlighting}
+\end{Shaded}
+
+Quand une tâche est terminée : ouvrir une \textbf{Pull Request vers
+\texttt{main}}, l'autre membre relit, puis on fusionne.
+
+\textbf{Ordre de fusion} : \texttt{feature/\allowbreak{}data-\allowbreak{}preparation} (M1), puis
+\texttt{feature/\allowbreak{}main-\allowbreak{}model} pour le détecteur et l'évaluation (M2), puis
+\texttt{feature/\allowbreak{}baseline\_\allowbreak{}model} et \texttt{feature/\allowbreak{}app}. Après chaque
+fusion, chacun fait \texttt{git\ fetch} puis
+\texttt{git\ merge\ origin/\allowbreak{}main} sur sa branche.
+
+\textbf{Notebooks} : chaque notebook n'est modifié que par son
+responsable. Avant de committer, effacer les sorties lourdes (gros
+tableaux, logs d'entraînement). Les graphiques utiles sont sauvegardés
+dans \texttt{reports/\allowbreak{}figures/\allowbreak{}}.
+
+\Needspace{14\baselineskip}\subsubsection{3.4 Google Drive : organisation}
+
+\textbf{Accès en local} : installer
+\href{https://www.google.com/drive/download/}{Google Drive pour
+ordinateur} et se connecter avec son compte Google. Le Drive apparaît
+alors comme un disque de l'ordinateur (par exemple \texttt{G:}), et les
+fichiers du projet sont accessibles directement depuis VS Code.
+
+\begin{verbatim}
+Maskme/
+├── data/
+│   ├── raw/            # datasets bruts (ai4privacy/, gretel/)
+│   ├── clean/          # ai4privacy.jsonl, gretel.jsonl (format commun)
+│   └── splits/         # train.jsonl, validation.jsonl, test.jsonl, test_manuel.jsonl
+├── models/
+│   ├── baseline/
+│   │   ├── checkpoints/
+│   │   └── final/      # modèle retenu, chargé par l'application
+│   └── main_model/
+│       ├── checkpoints/
+│       └── final/
+└── reports/            # même structure que reports/ dans le dépôt local
+    ├── baseline_model/ # métriques et performances CPU de la baseline
+    ├── comparaison/    # tableaux de comparaison
+    ├── figures/        # graphiques (PNG)
+    └── main_model/     # métriques et performances CPU du modèle principal
+\end{verbatim}
+
+\textbf{Règles}
+
+\begin{itemize}
+\tightlist
+\item
+  Le code accède au Drive \textbf{uniquement} via \texttt{src/\allowbreak{}config.\allowbreak{}py}
+  (\texttt{get\_\allowbreak{}data\_\allowbreak{}dir()}, \texttt{get\_\allowbreak{}models\_\allowbreak{}dir()},
+  \texttt{get\_\allowbreak{}reports\_\allowbreak{}dir()}). Aucun chemin écrit en dur.
+\item
+  \texttt{data/\allowbreak{}} est écrit par Bachirou uniquement. Karamo le lit.
+\item
+  Chacun n'écrit que dans le dossier de son modèle :
+  \texttt{models/\allowbreak{}baseline/\allowbreak{}} pour Karamo, \texttt{models/\allowbreak{}main\_\allowbreak{}model/\allowbreak{}}
+  pour Bachirou.
+\item
+  Les rapports sont toujours écrits sur le Drive via
+  \texttt{get\_\allowbreak{}reports\_\allowbreak{}dir()}, sur Colab comme en local. Personne
+  n'écrit directement dans le \texttt{reports/\allowbreak{}} du dépôt.
+\item
+  Quand des résultats sont finaux, on les recopie dans le dépôt avant de
+  committer, en local (pas sur Colab) :
+  \texttt{python\ scripts/\allowbreak{}sync\_\allowbreak{}reports.\allowbreak{}py}. Le script copie les
+  fichiers \texttt{.\allowbreak{}json}, \texttt{.\allowbreak{}png} et \texttt{.\allowbreak{}csv} des quatre
+  sous-dossiers.
+\item
+  Un split publié n'est plus modifié. S'il faut le refaire, on prévient
+  l'autre et les deux modèles sont réentraînés.
+\end{itemize}
+
+\Needspace{14\baselineskip}\subsubsection{3.5 Google Colab : entraîner sur GPU}
+
+Le notebook est ouvert dans VS Code mais s'exécute sur une machine
+Google. Cette machine ne voit pas les fichiers locaux : elle récupère le
+code depuis GitHub et les données depuis le Drive.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Pousser le code} sur sa branche (\texttt{git\ push}). Colab
+  exécute la version de GitHub, pas la version locale.
+\item
+  Ouvrir le notebook dans VS Code, puis \textbf{Select Kernel
+  \textgreater{} Colab \textgreater{} New Colab Server \textgreater{}
+  GPU (T4)}.
+\item
+  Exécuter la \textbf{cellule de configuration} : elle monte le Drive
+  (autoriser l'accès), clone la branche indiquée dans \texttt{BRANCH} et
+  installe les dépendances.
+\item
+  Vérifier la cellule GPU : \texttt{GPU\ disponible\ :\ True}.
+\item
+  Lancer l'entraînement. Les checkpoints et le modèle final sont écrits
+  sur le Drive.
+\item
+  Après une modification du code : \texttt{git\ push}, puis réexécuter
+  la cellule de configuration (elle fait un \texttt{git\ pull}).
+\end{enumerate}
+
+\textbf{Bonnes pratiques Colab} : sauvegarder un checkpoint à chaque
+époque sur le Drive (une session peut être coupée), et arrêter le
+runtime après usage pour préserver le quota GPU.
+
+\Needspace{14\baselineskip}\subsubsection{3.6 Propriété des fichiers}
+
+Chaque fichier a un responsable. On ne modifie que ses propres fichiers.
+Pour un changement dans un fichier de l'autre, on lui demande.
+
+\textbf{Bachirou}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Dépôt GitHub
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Drive
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{scripts/\allowbreak{}data/\allowbreak{}} (\texttt{loader.\allowbreak{}py}, \texttt{cleaning.\allowbreak{}py},
+\texttt{splitting.\allowbreak{}py}) & \texttt{data/\allowbreak{}} (raw, clean, splits, test
+manuel) \\
+\texttt{scripts/\allowbreak{}models/\allowbreak{}main\_\allowbreak{}model/\allowbreak{}} & \texttt{models/\allowbreak{}main\_\allowbreak{}model/\allowbreak{}} \\
+\texttt{configs/\allowbreak{}main\_\allowbreak{}model.\allowbreak{}yaml}, \texttt{configs/\allowbreak{}evaluation.\allowbreak{}yaml} &
+\texttt{reports/\allowbreak{}main\_\allowbreak{}model/\allowbreak{}} \\
+\texttt{notebooks/\allowbreak{}00\_\allowbreak{}data\_\allowbreak{}exploration.\allowbreak{}ipynb},
+\texttt{01\_\allowbreak{}data\_\allowbreak{}preparation.\allowbreak{}ipynb}, \texttt{03\_\allowbreak{}main\_\allowbreak{}model.\allowbreak{}ipynb}
+& \\
+\texttt{tests/\allowbreak{}test\_\allowbreak{}data.\allowbreak{}py}, \texttt{test\_\allowbreak{}detector.\allowbreak{}py},
+\texttt{test\_\allowbreak{}evaluation.\allowbreak{}py}, \texttt{test\_\allowbreak{}main\_\allowbreak{}model.\allowbreak{}py} & \\
+\texttt{reports/\allowbreak{}main\_\allowbreak{}model/\allowbreak{}} & \\
+\end{longtable}
+
+\textbf{Karamo}
+
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Dépôt GitHub
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Drive
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{src/\allowbreak{}app/\allowbreak{}} (\texttt{app.\allowbreak{}py}, \texttt{pages/\allowbreak{}}) &
+\texttt{models/\allowbreak{}baseline/\allowbreak{}} \\
+\texttt{src/\allowbreak{}services/\allowbreak{}} (anonymisation, lecture de fichiers, chat) &
+\texttt{reports/\allowbreak{}baseline\_\allowbreak{}model/\allowbreak{}} \\
+\texttt{scripts/\allowbreak{}models/\allowbreak{}baseline\_\allowbreak{}model/\allowbreak{}} & \\
+\texttt{configs/\allowbreak{}baseline\_\allowbreak{}model.\allowbreak{}yaml} & \\
+\texttt{notebooks/\allowbreak{}02\_\allowbreak{}baseline\_\allowbreak{}model.\allowbreak{}ipynb} & \\
+\texttt{tests/\allowbreak{}test\_\allowbreak{}anonymisation\_\allowbreak{}service.\allowbreak{}py},
+\texttt{test\_\allowbreak{}file\_\allowbreak{}reader\_\allowbreak{}service.\allowbreak{}py},
+\texttt{test\_\allowbreak{}chat\_\allowbreak{}service.\allowbreak{}py}, \texttt{test\_\allowbreak{}baseline\_\allowbreak{}model.\allowbreak{}py} & \\
+\texttt{reports/\allowbreak{}baseline\_\allowbreak{}model/\allowbreak{}} & \\
+\end{longtable}
+
+\textbf{Communs}
+
+\textbf{Fichiers du contrat} : \texttt{src/\allowbreak{}models/\allowbreak{}labels.\allowbreak{}py},
+\texttt{src/\allowbreak{}models/\allowbreak{}detector.\allowbreak{}py}, \texttt{src/\allowbreak{}config.\allowbreak{}py},
+\texttt{scripts/\allowbreak{}data/\allowbreak{}alignment.\allowbreak{}py},
+\texttt{src/\allowbreak{}models/\allowbreak{}camembert\_\allowbreak{}detector.\allowbreak{}py},
+\texttt{scripts/\allowbreak{}evaluation/\allowbreak{}}. Ils ne sont modifiés qu'après accord des
+deux membres, via une Pull Request relue par l'autre.
+\texttt{alignment.\allowbreak{}py}, \texttt{camembert\_\allowbreak{}detector.\allowbreak{}py} et
+\texttt{scripts/\allowbreak{}evaluation/\allowbreak{}} sont rédigés une première fois par Bachirou
+(B4, B7, B8), puis suivent cette règle.
+
+\textbf{Autres fichiers communs}, modifiables par les deux membres,
+chacun prévenant l'autre :
+
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+Dépôt GitHub & Drive \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{notebooks/\allowbreak{}04\_\allowbreak{}comparaison.\allowbreak{}ipynb} &
+\texttt{reports/\allowbreak{}comparaison/\allowbreak{}} \\
+\texttt{reports/\allowbreak{}comparaison/\allowbreak{}}, \texttt{reports/\allowbreak{}figures/\allowbreak{}} &
+\texttt{reports/\allowbreak{}figures/\allowbreak{}} \\
+\texttt{README.\allowbreak{}md}, \texttt{docs/\allowbreak{}} (PRD, collaboration) & \\
+\texttt{requirements.\allowbreak{}txt}, \texttt{requirements\_\allowbreak{}dev.\allowbreak{}txt},
+\texttt{pyproject.\allowbreak{}toml} & \\
+\texttt{.\allowbreak{}env.\allowbreak{}example}, \texttt{.\allowbreak{}gitignore},
+\texttt{scripts/\allowbreak{}sync\_\allowbreak{}reports.\allowbreak{}py} & \\
+\end{longtable}
+
+Le fichier \texttt{.\allowbreak{}env} est personnel : chacun a le sien, et il n'est
+jamais versionné.
+
+\end{document}
