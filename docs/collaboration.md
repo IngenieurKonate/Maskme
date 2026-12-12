@@ -194,10 +194,12 @@ Quand une tâche est terminée : ouvrir une **Pull Request vers `main`**, l'autr
 ```
 Maskme/
 ├── data/
-│   ├── raw/            # datasets bruts (ai4privacy/, gretel/)
+│   ├── raw/            # datasets bruts (ai4privacy_pii_masking_200k/, gretel_synthetic_pii_finance/)
 │   ├── clean/          # ai4privacy.jsonl, gretel.jsonl (format commun)
 │   └── splits/         # train.jsonl, validation.jsonl, test.jsonl, test_manuel.jsonl
 ├── models/
+│   ├── pretrained/
+│   │   └── camembert-base/  # copie de sauvegarde (le code charge almanach/camembert-base depuis Hugging Face)
 │   ├── baseline/
 │   │   ├── checkpoints/
 │   │   └── final/      # modèle retenu, chargé par l'application
