@@ -163,7 +163,7 @@ Un petit **jeu de test manuel** de textes réalistes (noms africains et françai
 
 - Proposition du projet validée.
 - Structure du dépôt en place : `src/`, `scripts/`, `notebooks/`, `configs/`, `tests/`, `reports/`.
-- Drive partagé organisé : `data/raw`, `data/clean`, `data/splits`, `models/baseline`, `models/main_model`, `reports/baseline_model`, `reports/comparaison`, `reports/figures`, `reports/main_model`.
+- Drive partagé organisé : `data/raw`, `data/clean`, `data/splits`, `models/pretrained/camembert-base`, `models/baseline`, `models/main_model`, `reports/baseline_model`, `reports/comparaison`, `reports/figures`, `reports/main_model`.
 - Méthode de travail VS Code + Colab + Drive + GitHub définie.
 
 ### En place dans le code
@@ -270,6 +270,8 @@ Baseline et modèle principal utilisent tous les deux cette fonction.
 ### 12.3 Format des modèles
 
 Les deux modèles sont des `AutoModelForTokenClassification` construits sur `almanach/camembert-base`, avec `num_labels=len(LABELS)`, `id2label=ID2LABEL` et `label2id=LABEL2ID`.
+
+Le code charge CamemBERT-base directement depuis Hugging Face avec le nom `almanach/camembert-base`, pour rester utilisable sans accès à notre Drive. Une copie de sauvegarde se trouve sur le Drive dans `models/pretrained/camembert-base/`, mais le code ne l'utilise pas.
 
 | | Baseline | Modèle principal |
 |---|---|---|
