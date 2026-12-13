@@ -4,9 +4,11 @@ Les données ne sont **pas stockées sur GitHub**. Elles se trouvent sur le Driv
 
 | Dossier | Contenu |
 |---|---|
-| `data/raw/` | Datasets bruts téléchargés (AI4Privacy, Gretel) |
-| `data/clean/` | Données filtrées en français, étiquettes unifiées |
-| `data/splits/` | Découpage train / validation / test commun aux deux modèles |
+| `data/raw/` | Datasets bruts téléchargés : `ai4privacy_pii_masking_200k/`, `gretel_synthetic_pii_finance/` |
+| `data/clean/` | `ai4privacy.jsonl`, `gretel.jsonl` : données nettoyées au format commun, avant découpage |
+| `data/splits/` | `train.jsonl`, `validation.jsonl`, `test.jsonl` (communs aux deux modèles) et `test_manuel.jsonl` |
+
+**Pour entraîner un modèle, on utilise uniquement `data/splits/`.** Les fichiers sont produits par `notebooks/01_data_preparation.ipynb` ; leur format est décrit dans `docs/PRD.md`, section 12.2.
 
 Le code accède à ces données via la variable `RACINE_DRIVE` définie dans le fichier `.env` (voir `.env.example`) et la fonction `get_data_dir()` de `src/config.py`.
 

@@ -9,21 +9,28 @@ Entrée  : Je soussigné Monsieur Koné Moussa, né le 03/07/2000.
 Sortie  : Je soussigné Monsieur [NOM_1], né le [DATE_NAISSANCE_1].
 ```
 
-**Catégories détectées** : `NOM`, `EMAIL`, `TELEPHONE`, `ADRESSE`, `DATE_NAISSANCE`.
+**Catégories détectées** :
+
+- par le modèle : `NOM`, `EMAIL`, `TELEPHONE`, `ADRESSE`, `DATE_NAISSANCE`, `MOT_DE_PASSE` ;
+- par des règles : `IBAN`, `CARTE_BANCAIRE`, `IP`, `CLE_API`, `CRYPTO`, `PIN`, `PASSEPORT`.
 
 ---
 
 ## Fonctionnement
 
 ```
-Texte original ─▶ CamemBERT + tête de classification ─▶ entités détectées
-              ─▶ masquage numéroté ([NOM_1], [EMAIL_1]...) ─▶ aperçu local
-              ─▶ envoi du texte masqué au LLM ─▶ démasquage local de la réponse
+                ┌─▶ CamemBERT + tête de classification ─┐
+Texte original ─┤                                       ├─▶ fusion (la règle l'emporte)
+                └─▶ règles (IBAN, carte bancaire, IP...) ┘
+   ─▶ masquage numéroté ([NOM_1], [EMAIL_1]...) ─▶ aperçu local
+   ─▶ envoi du texte masqué au LLM ─▶ démasquage local de la réponse
 ```
+
+Le modèle et les règles analysent le même texte original, en parallèle. Tout s'exécute sur l'ordinateur de l'utilisateur.
 
 - **Modèle** : [CamemBERT-base](https://huggingface.co/almanach/camembert-base) fine-tuné en classification de tokens (étiquettes BIO).
 - **Baseline** : le même modèle avec l'encodeur gelé, seule la tête de classification est entraînée.
-- **Données** : parties françaises de [AI4Privacy pii-masking-200k](https://huggingface.co/datasets/ai4privacy/pii-masking-200k) et [Gretel synthetic_pii_finance_multilingual](https://huggingface.co/datasets/gretelai/synthetic_pii_finance_multilingual).
+- **Données** : parties françaises de [AI4Privacy pii-masking-200k](https://huggingface.co/datasets/ai4privacy/pii-masking-200k) (61 958 phrases) et [Gretel synthetic_pii_finance_multilingual](https://huggingface.co/datasets/gretelai/synthetic_pii_finance_multilingual) (4 426 documents financiers), nettoyées et mélangées en train / validation / test (80 / 10 / 10), plus un jeu de test manuel de 105 textes réalistes.
 - **Exécution** : entraînement sur GPU (Google Colab), inférence locale sur CPU.
 
 **Application Streamlit** :
@@ -43,7 +50,8 @@ Maskme/
 ├── data/                       # vide sur GitHub : les données sont sur le Drive (voir data/indication.md)
 ├── docs/
 │   ├── PRD.md                  # besoin, périmètre, exigences, critères de réussite, contrat d'interfaces
-│   └── collaboration.md        # tâches, méthode de travail, propriété des fichiers
+│   ├── collaboration.md        # tâches, méthode de travail, propriété des fichiers
+│   └── collaboration.pdf       # même contenu, version PDF (source : collaboration.tex)
 ├── notebooks/
 │   ├── 00_data_exploration.ipynb
 │   ├── 01_data_preparation.ipynb
@@ -52,13 +60,13 @@ Maskme/
 │   └── 04_comparaison.ipynb
 ├── reports/                    # métriques (JSON) et figures (PNG)
 ├── scripts/
-│   ├── data/                   # chargement, nettoyage, découpage, alignement
+│   ├── data/                   # chargement, nettoyage, découpage, test manuel, alignement BIO
 │   ├── evaluation/             # métriques et performances CPU communes
 │   ├── models/                 # entraînement de la baseline et du modèle principal
 │   └── sync_reports.py         # copie des rapports du Drive vers reports/
 ├── src/
 │   ├── app/                    # application Streamlit
-│   ├── models/                 # étiquettes, interface Detector, détecteur CamemBERT
+│   ├── models/                 # étiquettes, interface Detector, détecteurs CamemBERT, à règles et combiné
 │   ├── services/               # anonymisation, lecture de fichiers, chat
 │   └── config.py               # chemins vers le Drive partagé
 └── tests/
@@ -70,7 +78,7 @@ Les données et les modèles entraînés sont stockés sur un **Google Drive par
 
 ## Installation
 
-Prérequis : Python 3.10 ou plus récent, accès au Drive partagé `Maskme`.
+Prérequis : Python 3.10 ou plus récent, accès au Drive partagé `Maskme` et [Google Drive pour ordinateur](https://www.google.com/drive/download/) (le Drive apparaît comme un disque, par exemple `G:`).
 
 ```powershell
 git clone https://github.com/IngenieurKonate/Maskme.git
@@ -88,6 +96,14 @@ Remplir ensuite `.env` :
 | `RACINE_DRIVE` | Chemin local du dossier `Maskme` sur le Drive, par exemple `G:/Mon Drive/Colab_projects/projet_nlp_bdia3/Maskme` |
 | `LLM_API_KEY` | Clé API du LLM utilisé par la page Chat |
 | `LLM_MODEL` | Nom du modèle LLM |
+
+Chaque membre travaille ensuite sur ses propres branches, jamais directement sur `main` (voir [docs/collaboration.md](docs/collaboration.md#33-github--branches-et-pull-requests)) :
+
+```powershell
+git switch feature/baseline_model   # ou feature/app, feature/main-model...
+git merge origin/main               # récupérer ce qui a été fusionné dans main
+git push
+```
 
 ## Utilisation
 
@@ -113,8 +129,10 @@ pytest
 |---|---|
 | Structure du dépôt et du Drive | ✅ En place |
 | Contrat d'interfaces (`labels.py`, `detector.py`, `config.py`) | ✅ En place |
-| Exploration des données | ⏳ À faire |
-| Préparation des données | ⏳ À faire |
+| Exploration des données | ✅ Terminée (`notebooks/00_data_exploration.ipynb`) |
+| Préparation des données | ✅ Terminée : splits et test manuel sur le Drive (`notebooks/01_data_preparation.ipynb`) |
+| Alignement BIO pour l'entraînement | ✅ En place (`scripts/data/alignment.py`) |
+| Détecteur à règles et détecteur combiné | ⏳ À faire |
 | Modèle baseline | ⏳ À faire |
 | Modèle principal | ⏳ À faire |
 | Évaluation et comparaison | ⏳ À faire |
@@ -129,14 +147,14 @@ Le planning et la répartition des tâches sont dans [docs/collaboration.md](doc
 | Membre | Rôle |
 |---|---|
 | **Bachirou** | Préparation des données, modèle principal, évaluation |
-| **Karamo** | Modèle baseline, application web |
+| **Karamo** | Modèle baseline, détecteurs à règles et combiné, application web |
 
 Projet de fin de module NLP, BDIA 3.
 
 ## Documentation
 
 - [PRD](docs/PRD.md) : besoin, périmètre, exigences, critères de réussite, contrat d'interfaces.
-- [Collaboration](docs/collaboration.md) : répartition des tâches, méthode de travail, propriété des fichiers.
+- [Collaboration](docs/collaboration.md) ([PDF](docs/collaboration.pdf)) : répartition des tâches, état d'avancement, méthode de travail, propriété des fichiers.
 - [Proposition initiale](docs/Proposition_projet_NLP_Filtre_local.pdf).
 
 ## Licence

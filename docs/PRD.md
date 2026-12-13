@@ -13,7 +13,7 @@
 
 ## 1. Problème
 
-Quand on envoie un document à un LLM externe (ChatGPT, Claude, Gemini...) pour le résumer ou le reformuler, on lui transmet souvent des données personnelles sans y faire attention : noms, e-mails, téléphones, adresses, dates de naissance. Ces données quittent l'ordinateur et peuvent être stockées chez le fournisseur. C'est un risque pour la confidentialité, et il est critique pour les banques, les centres de santé et les assurances.
+Quand on envoie un document à un LLM externe (ChatGPT, Claude, Gemini...) pour le résumer ou le reformuler, on lui transmet souvent des données personnelles sans y faire attention : noms, e-mails, téléphones, adresses, dates de naissance, mots de passe, coordonnées bancaires. Ces données quittent l'ordinateur et peuvent être stockées chez le fournisseur. C'est un risque pour la confidentialité, et il est critique pour les banques, les centres de santé et les assurances.
 
 Masquer ces données à la main prend du temps et entraîne des oublis.
 
@@ -38,7 +38,9 @@ Le texte original ne quitte jamais l'ordinateur. Seule la version masquée est e
 ### Inclus
 
 - Texte en **français**.
-- **5 catégories** de données personnelles :
+- **13 catégories** de données personnelles, détectées de deux façons :
+
+**6 catégories détectées par le modèle** (il faut comprendre le contexte) :
 
 | Catégorie | Exemples |
 |---|---|
@@ -47,6 +49,19 @@ Le texte original ne quitte jamais l'ordinateur. Seule la version masquée est e
 | `TELEPHONE` | 06 12 34 56 78, +225 07 08 09 10 11 |
 | `ADRESSE` | 12 rue des Lilas, 75011 Paris |
 | `DATE_NAISSANCE` | né le 03/07/2000 |
+| `MOT_DE_PASSE` | mot de passe : Xk9!pL2q |
+
+**7 catégories détectées par des règles** (format défini, regex et contrôles) :
+
+| Catégorie | Exemples | Méthode |
+|---|---|---|
+| `IBAN` | FR76 3000 6000 0112 3456 7890 189 | Format + contrôle modulo 97 |
+| `CARTE_BANCAIRE` | 4970 1012 3456 7893 | 13 à 19 chiffres + contrôle de Luhn |
+| `IP` | 192.168.1.10, fe80::1ff:fe23:4567:890a | Format IPv4 et IPv6, un seul label |
+| `CLE_API` | AKIA..., AIza..., sk_live_..., xoxb-... | Préfixes connus, mot-clé (`api_key`, `token`) ou chaîne très aléatoire |
+| `CRYPTO` | 0x122c0493ff25a73119b920cdca7f2b4baef9e31f | Formats d'adresses Bitcoin, Ethereum, Litecoin |
+| `PIN` | code PIN : 4821 | 4 à 6 chiffres **précédés d'un mot-clé** (« code PIN », « code confidentiel ») |
+| `PASSEPORT` | n° de passeport : 18AB12345 | Numéro **précédé d'un mot-clé** (« passeport ») |
 
 - Entrée : texte collé, fichier `.txt` ou fichier `.pdf` (PDF avec texte sélectionnable).
 - Exécution du modèle en local, sur CPU.
@@ -55,7 +70,7 @@ Le texte original ne quitte jamais l'ordinateur. Seule la version masquée est e
 ### Exclu
 
 - Autres langues que le français.
-- Autres catégories (IBAN, numéro de sécurité sociale, plaque d'immatriculation...).
+- Autres catégories : plaque d'immatriculation, numéro de sécurité sociale, âge, sexe, URL, nom d'entreprise, profession.
 - Fichiers `.docx`, images et PDF scannés (pas d'OCR).
 - Déploiement sur un serveur : l'application tourne sur l'ordinateur de l'utilisateur.
 
@@ -63,7 +78,7 @@ Le texte original ne quitte jamais l'ordinateur. Seule la version masquée est e
 
 | ID | Exigence |
 |---|---|
-| F1 | Détecter les entités des 5 catégories et renvoyer leurs positions exactes dans le texte original. |
+| F1 | Détecter les entités des 13 catégories (6 par le modèle, 7 par les règles) et renvoyer leurs positions exactes dans le texte original. |
 | F2 | Remplacer chaque entité par une étiquette numérotée : `[NOM_1]`, `[NOM_2]`, `[EMAIL_1]`... Une même valeur garde le même numéro dans tout le texte. |
 | F3 | Conserver localement la table de correspondance étiquette ↔ valeur originale. |
 | F4 | Traiter les textes longs avec un découpage en passages qui se chevauchent, sans perte ni doublon d'entités. |
@@ -87,27 +102,37 @@ Le texte original ne quitte jamais l'ordinateur. Seule la version masquée est e
 ### 7.1 Pipeline
 
 ```
-Texte original (local)
-   │
-   ▼
-Tokenizer CamemBERT (positions conservées, découpage en passages de 512 tokens avec chevauchement)
-   │
-   ▼
-Encodeur CamemBERT + tête de classification (étiquettes BIO par token)
-   │
-   ▼
-Regroupement des tokens en entités, fusion des doublons entre passages
-   │
-   ▼
+                         Texte original (local)
+                                 │
+              ┌──────────────────┴──────────────────┐
+              ▼                                     ▼
+Tokenizer CamemBERT (positions conservées,   Détecteur à règles
+passages de 512 tokens avec chevauchement)   (IBAN, CARTE_BANCAIRE, IP,
+              │                               CLE_API, CRYPTO, PIN, PASSEPORT)
+              ▼                                     │
+Encodeur CamemBERT + tête de classification         │
+(étiquettes BIO par token)                          │
+              │                                     │
+              ▼                                     │
+Regroupement des tokens en entités,                 │
+fusion des doublons entre passages                  │
+              │                                     │
+              └──────────────────┬──────────────────┘
+                                 ▼
+        Fusion modèle + règles (en cas de chevauchement, la règle l'emporte)
+                                 │
+                                 ▼
 Remplacement par les étiquettes numérotées + aperçu local
    │
    ▼
 Export du texte masqué ou envoi au LLM externe, puis démasquage de la réponse
 ```
 
+Le modèle et les règles travaillent **en parallèle sur le texte original**, et non l'un après l'autre. Ainsi, toutes les positions renvoyées se rapportent au texte original, et le modèle reçoit un texte de la même forme que ceux de son entraînement. Tout s'exécute en Python sur l'ordinateur de l'utilisateur.
+
 ### 7.2 Deux modèles comparés
 
-Les deux modèles partent de **CamemBERT-base** (`almanach/camembert-base`, environ 110 millions de paramètres) avec une tête de classification de tokens. Ils utilisent les mêmes données, les mêmes étiquettes et les mêmes splits. Seule change la partie qui apprend :
+Les deux modèles partent de **CamemBERT-base** (`almanach/camembert-base`, environ 110 millions de paramètres) avec une tête de classification de tokens. Ils utilisent les mêmes données, les mêmes étiquettes (les 6 catégories du modèle) et les mêmes splits. Seule change la partie qui apprend :
 
 | | Baseline | Modèle principal |
 |---|---|---|
@@ -115,18 +140,20 @@ Les deux modèles partent de **CamemBERT-base** (`almanach/camembert-base`, envi
 | Tête de classification | entraînée | entraînée |
 | Responsable | Karamo | Bachirou |
 
-La comparaison mesure ce qu'apporte le fine-tuning complet de l'encodeur.
+La comparaison mesure ce qu'apporte le fine-tuning complet de l'encodeur. Les règles ne font pas partie de cette comparaison : elles sont identiques pour les deux modèles.
 
 ### 7.3 Données
 
 | Dataset | Contenu utilisé |
 |---|---|
-| [AI4Privacy pii-masking-200k](https://huggingface.co/datasets/ai4privacy/pii-masking-200k) | Exemples en français, catégories utiles au projet |
-| [Gretel synthetic_pii_finance_multilingual](https://huggingface.co/datasets/gretelai/synthetic_pii_finance_multilingual) | Environ 4 400 documents financiers en français |
+| [AI4Privacy pii-masking-200k](https://huggingface.co/datasets/ai4privacy/pii-masking-200k) | 61 958 phrases courtes en français (≈ 190 caractères), domaines variés |
+| [Gretel synthetic_pii_finance_multilingual](https://huggingface.co/datasets/gretelai/synthetic_pii_finance_multilingual) | 4 426 documents financiers en français (≈ 1 300 caractères) : contrats, relevés, messages SWIFT, XML |
 
-Les étiquettes des deux datasets sont ramenées aux 5 catégories du projet. Les autres types de données deviennent `O` (aucune entité). La table de correspondance est détaillée dans la [section 12.1](#121-étiquettes).
+Les deux datasets sont gardés et mélangés. AI4Privacy apporte le volume. Gretel apporte des documents longs et des formats français (dates, téléphones en `+33`) absents d'AI4Privacy : il représente environ 30 % du texte lu par le modèle.
 
-Un petit **jeu de test manuel** de textes réalistes (noms africains et français, formats de téléphone variés) complète l'évaluation, car les deux datasets sont synthétiques.
+Les étiquettes des deux datasets sont ramenées aux 6 catégories du modèle. Les autres types de données deviennent `O` (aucune entité). La table de correspondance est détaillée dans la [section 12.1](#121-étiquettes).
+
+Un petit **jeu de test manuel** de textes réalistes (noms africains et français, formats de téléphone variés) complète l'évaluation, car les deux datasets sont synthétiques. Il contient aussi des exemples des 7 catégories à règles, avec de vrais formats : c'est là que les règles sont évaluées.
 
 ### 7.4 Environnement
 
@@ -139,7 +166,8 @@ Un petit **jeu de test manuel** de textes réalistes (noms africains et françai
 
 | Critère | Mesure |
 |---|---|
-| Qualité de détection | Précision, rappel et F1 par entité (correspondance exacte), globaux et par catégorie, sur le split de test et le test manuel |
+| Qualité de détection | Précision, rappel et F1 par entité (correspondance exacte), globaux, par catégorie et par source (AI4Privacy, Gretel), sur le split de test et le test manuel |
+| Qualité des règles | Précision, rappel et F1 par catégorie à règles, sur le test manuel |
 | Apport du fine-tuning | F1 et rappel du modèle principal supérieurs à ceux de la baseline |
 | Rappel du modèle principal | Objectif : au moins 0,90 en global sur le split de test |
 | Performance CPU | Latence moyenne et p95, débit, mémoire et taille du modèle, mesurés sur la même machine pour les deux modèles |
@@ -162,15 +190,19 @@ Un petit **jeu de test manuel** de textes réalistes (noms africains et françai
 ### Fait
 
 - Proposition du projet validée.
+- Datasets bruts téléchargés sur le Drive (`data/raw/`, parties françaises).
+- Exploration des données terminée (`notebooks/00_data_exploration.ipynb`) : catégories, conversion des étiquettes et règles fixées.
+- Préparation des données terminée (`notebooks/01_data_preparation.ipynb`) : `data/clean/` et `data/splits/` écrits sur le Drive (train 53 107, validation 6 639, test 6 638 textes, test manuel 105 textes).
 - Structure du dépôt en place : `src/`, `scripts/`, `notebooks/`, `configs/`, `tests/`, `reports/`.
-- Drive partagé organisé : `data/raw`, `data/clean`, `data/splits`, `models/baseline`, `models/main_model`, `reports/baseline_model`, `reports/comparaison`, `reports/figures`, `reports/main_model`.
+- Drive partagé organisé : `data/raw`, `data/clean`, `data/splits`, `models/pretrained/camembert-base`, `models/baseline`, `models/main_model`, `reports/baseline_model`, `reports/comparaison`, `reports/figures`, `reports/main_model`.
 - Méthode de travail VS Code + Colab + Drive + GitHub définie.
 
 ### En place dans le code
 
-- `src/models/labels.py` : les 5 catégories et les étiquettes BIO.
+- `src/models/labels.py` : les 6 catégories du modèle, les 7 catégories à règles et les étiquettes BIO.
 - `src/models/detector.py` : l'interface commune `Detector.detect(text)` et la classe `Entity`.
 - `src/config.py` : accès aux dossiers du Drive via `RACINE_DRIVE`.
+- `scripts/data/` : chargement, nettoyage, découpage, test manuel et alignement BIO (`encode_example`, `encode_examples`), testés par `tests/test_data.py`.
 - Notebooks `00` à `04` avec la cellule de configuration local / Colab.
 - Squelette de l'application Streamlit (`src/app/`).
 - Dépendances (`requirements.txt`, `requirements_dev.txt`) et `pyproject.toml`.
@@ -187,7 +219,9 @@ Le détail des tâches, des responsables et du planning se trouve dans [collabor
 | Confusion entre date de naissance et autres dates | Faux positifs ou oublis sur `DATE_NAISSANCE` | Garder les autres dates en `O` pour apprendre la distinction par le contexte |
 | Lenteur sur CPU | Application peu utilisable | Mesure de latence, découpage en passages, réglage du nombre de threads |
 | Quotas Colab (GPU limité) | Entraînement interrompu | Sauvegarde de checkpoints sur le Drive, entraînements courts |
-| Délai de 2 semaines | Fonctionnalités incomplètes | Travail en parallèle grâce au contrat d'interfaces, application développée avec un détecteur provisoire |
+| Valeurs des datasets peu réalistes (cartes bancaires et adresses crypto fausses, âges et dates en anglais) | Règles mal évaluées sur les datasets | Règles évaluées sur le test manuel, avec de vrais formats |
+| Conflit entre modèle et règles sur un même passage | Mauvais label | La règle l'emporte en cas de chevauchement |
+| Délai de 2 semaines | Fonctionnalités incomplètes | Travail en parallèle grâce au contrat d'interfaces, application développée d'abord avec le détecteur à règles |
 
 ---
 
@@ -202,14 +236,16 @@ Ce contrat fixe tout ce qui est partagé entre les deux membres. Le code de chac
 Défini dans [`src/models/labels.py`](../src/models/labels.py) :
 
 ```python
-CATEGORIES = ["NOM", "EMAIL", "TELEPHONE", "ADRESSE", "DATE_NAISSANCE"]
-LABELS = ["O", "B-NOM", "I-NOM", "B-EMAIL", "I-EMAIL", ...]   # 11 étiquettes BIO
+CATEGORIES = ["NOM", "EMAIL", "TELEPHONE", "ADRESSE", "DATE_NAISSANCE", "MOT_DE_PASSE"]   # modèle
+RULE_CATEGORIES = ["IBAN", "CARTE_BANCAIRE", "IP", "CLE_API", "CRYPTO", "PIN", "PASSEPORT"]  # règles
+ALL_CATEGORIES = CATEGORIES + RULE_CATEGORIES
+LABELS = ["O", "B-NOM", "I-NOM", "B-EMAIL", "I-EMAIL", ...]   # 13 étiquettes BIO (CATEGORIES seulement)
 LABEL2ID, ID2LABEL                                            # correspondances étiquette <-> indice
 ```
 
-Les deux modèles utilisent **exactement** ces listes, dans cet ordre.
+Les deux modèles utilisent **exactement** ces listes, dans cet ordre. Les catégories à règles ne font pas partie des étiquettes BIO : le modèle ne les apprend pas.
 
-**Conversion des datasets sources** (provisoire : confirmée par Bachirou dans `notebooks/00_data_exploration.ipynb`, puis reportée ici) :
+**Conversion des datasets sources** (fixée dans `notebooks/00_data_exploration.ipynb`) :
 
 | Catégorie | AI4Privacy | Gretel |
 |---|---|---|
@@ -218,13 +254,24 @@ Les deux modèles utilisent **exactement** ces listes, dans cet ordre.
 | `TELEPHONE` | `PHONENUMBER` | `phone_number` |
 | `ADRESSE` | `STREET`, `BUILDINGNUMBER`, `SECONDARYADDRESS`, `ZIPCODE`, `CITY`, `STATE`, `COUNTY` | `street_address`, `address` |
 | `DATE_NAISSANCE` | `DOB` | `date_of_birth` |
-| `O` | toutes les autres étiquettes, y compris `DATE` | toutes les autres étiquettes, y compris `date` |
+| `MOT_DE_PASSE` | `PASSWORD` | `password` |
+| `O` | toutes les autres étiquettes, y compris `DATE`, `IBAN`, `CREDITCARDNUMBER`, `IP`... | toutes les autres étiquettes, y compris `date`, `iban`, `api_key`... |
+
+Les étiquettes des catégories à règles (IBAN, cartes, IP...) deviennent `O` dans les splits : le modèle n'a pas à les détecter.
 
 **Règles de conversion**
 
-- Des entités de même catégorie séparées uniquement par des espaces ou une virgule sont fusionnées en une seule : `Moussa` + `Koné` donnent un seul `NOM`, `12 rue des Lilas` + `75011` + `Paris` donnent une seule `ADRESSE`.
-- Une ville, une région ou un département isolé (pas collé à d'autres éléments d'adresse) devient `O`.
+- Fusion des morceaux voisins de même catégorie :
+  - `NOM` : fusionnés seulement s'ils sont séparés par des **espaces** (`Moussa` + `Koné` donnent un seul `NOM`). Une virgule sépare deux personnes : `Marie Dupont, Jean Dupont` donne deux `NOM`.
+  - `ADRESSE` : fusionnés s'ils sont séparés par des espaces **ou une virgule** (`12 rue des Lilas` + `75011` + `Paris` donnent une seule `ADRESSE`).
+  - Les autres catégories ne sont jamais fusionnées : deux e-mails voisins restent deux `EMAIL`.
+- Une ville, une région ou un département isolé (pas collé à d'autres éléments d'adresse) devient `O` : ce n'est pas une adresse.
 - Les dates qui ne sont pas des dates de naissance restent `O` : le modèle doit apprendre la différence grâce au contexte.
+- Champs à remplir et rôles (surtout dans Gretel) : `[adresse]`, `[date de naissance]`, `ID_Utilisateur`, ou un « nom » qui est un rôle (`le Prêteur`, `Salarié`, `l'Emprunteur`) deviennent `O`. Un mot de passe n'est un champ à remplir que s'il est entièrement entre crochets : il peut contenir `_` ou `<`.
+- La civilité est retirée du début des `NOM` (`M.`, `Mme`, `Monsieur`, `Madame`, `Dr`...) : elle reste dans le texte mais hors de l'entité, comme dans AI4Privacy (`PREFIX` devient `O`).
+- Entités qui se chevauchent (Gretel : `Mme Dörthe Hesse-Losekann` et `Dörthe Hesse-Losekann`) : on garde la plus longue. Les doublons exacts sont supprimés.
+- Les textes en double sont supprimés.
+- Les textes sans aucune entité utile sont gardés : ils apprennent au modèle à ne rien masquer quand il n'y a rien.
 
 ### 12.2 Format des données
 
@@ -246,10 +293,10 @@ Tous les fichiers de `data/clean/` et `data/splits/` utilisent le même format *
 |---|---|
 | `id` | Unique, préfixé par la source |
 | `source` | `ai4privacy`, `gretel` ou `manuel` |
-| `entities` | Triées par `start`, sans chevauchement, `label` pris dans `CATEGORIES` |
+| `entities` | Triées par `start`, sans chevauchement. `label` pris dans `CATEGORIES` pour les splits, dans `ALL_CATEGORIES` pour le test manuel |
 | `start`, `end` | Positions en caractères : `text[start:end]` est exactement la valeur de l'entité |
 
-**Splits** : `train.jsonl`, `validation.jsonl` et `test.jsonl` (80 / 10 / 10, graine 42, stratifiés par source), plus `test_manuel.jsonl`. Le split `test` et le test manuel ne servent **qu'à l'évaluation finale**, jamais au réglage.
+**Splits** : `train.jsonl`, `validation.jsonl` et `test.jsonl` (80 / 10 / 10, graine 42, stratifiés par source), plus `test_manuel.jsonl` (105 textes écrits à la main dans `scripts/data/manual_test.py`, au moins 10 entités par catégorie, et des pièges non annotés). Chaque dataset est découpé séparément (le découpage d'origine de Gretel est ignoré), puis les parties sont réunies et mélangées. Un texte long reste entier dans un seul split : ses passages ne sont jamais répartis entre train et test. Le split `test` et le test manuel ne servent **qu'à l'évaluation finale**, jamais au réglage.
 
 (explication: Graine 42 : le découpage est aléatoire, mais avec une graine fixe. Relancer le script donne exactement le même découpage.
 Stratifiés par source : chaque fichier garde la même proportion d'AI4Privacy et de Gretel.)
@@ -271,6 +318,8 @@ Baseline et modèle principal utilisent tous les deux cette fonction.
 
 Les deux modèles sont des `AutoModelForTokenClassification` construits sur `almanach/camembert-base`, avec `num_labels=len(LABELS)`, `id2label=ID2LABEL` et `label2id=LABEL2ID`.
 
+Le code charge CamemBERT-base directement depuis Hugging Face avec le nom `almanach/camembert-base`, pour rester utilisable sans accès à notre Drive. Une copie de sauvegarde se trouve sur le Drive dans `models/pretrained/camembert-base/`, mais le code ne l'utilise pas.
+
 | | Baseline | Modèle principal |
 |---|---|---|
 | Paramètres entraînés | Tête uniquement (`requires_grad=False` sur `model.roberta`) | Tous |
@@ -287,9 +336,9 @@ Défini dans [`src/models/detector.py`](../src/models/detector.py) :
 class Entity:
     start: int      # position du premier caractère
     end: int        # position qui suit le dernier caractère
-    label: str      # une catégorie de CATEGORIES
+    label: str      # une catégorie de ALL_CATEGORIES
     text: str       # text[start:end]
-    score: float    # confiance entre 0 et 1
+    score: float    # confiance entre 0 et 1 (1.0 pour une règle)
 
 class Detector(ABC):
     def detect(self, text: str) -> list[Entity]:
@@ -311,7 +360,26 @@ Elle charge n'importe lequel des deux modèles et s'exécute sur CPU. Elle prend
 - la fusion des entités en double venant des passages qui se chevauchent ;
 - un `score` égal à la probabilité moyenne des tokens de l'entité.
 
-L'application et l'évaluation n'utilisent **que** `detect()`. Elles ne dépendent jamais du modèle utilisé.
+**Détecteur à règles** (`src/models/rules_detector.py`, K4) :
+
+```python
+detector = RulesDetector()
+entities = detector.detect("Mon IBAN est FR76 3000 6000 0112 3456 7890 189.")
+```
+
+- Une règle par catégorie de `RULE_CATEGORIES`, avec les contrôles de la section 4 (Luhn, modulo 97, mot-clé pour `PIN` et `PASSEPORT`).
+- `score` vaut toujours 1.0.
+
+**Détecteur combiné** (`src/models/combined_detector.py`, K4), utilisé par l'application :
+
+```python
+detector = CombinedDetector(model=CamembertDetector(model_dir=...), rules=RulesDetector())
+```
+
+- Il appelle les deux détecteurs et réunit leurs entités.
+- Quand une entité du modèle chevauche une entité d'une règle, **la règle l'emporte** : les règles visent des formats vérifiés et se trompent rarement.
+
+L'application et l'évaluation n'utilisent **que** `detect()`. Elles ne dépendent jamais du détecteur utilisé.
 
 ### 12.5 Évaluation
 
@@ -322,7 +390,7 @@ def evaluate_detector(detector: Detector, examples: list[dict]) -> dict:
     """Précision, rappel et F1 par entité, globaux et par catégorie."""
 ```
 
-Une entité est correcte si `start`, `end` et `label` correspondent exactement à l'annotation. Résultat sauvegardé en JSON :
+Une entité est correcte si `start`, `end` et `label` correspondent exactement à l'annotation. Les scores sont aussi calculés par source (champ `source`) pour comparer phrases courtes (AI4Privacy) et documents longs (Gretel). Les règles sont évaluées avec la même fonction sur le test manuel (`RulesDetector`). Résultat sauvegardé en JSON :
 
 ```json
 {
@@ -349,7 +417,7 @@ Les paramètres de mesure (nombre de textes, échauffement, nombre de threads) s
 ```
 reports/baseline_model/   metrics_test.json, metrics_test_manuel.json, cpu_performance.json
 reports/main_model/       metrics_test.json, metrics_test_manuel.json, cpu_performance.json
-reports/comparaison/      tableaux de comparaison
+reports/comparaison/      tableaux de comparaison, metrics_rules_test_manuel.json (règles seules)
 reports/figures/          graphiques (PNG)
 ```
 
