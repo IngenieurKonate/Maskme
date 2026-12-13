@@ -222,3 +222,6 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 bachirou.md
+
+# Notes de rapport (non versionnées pour le moment)
+docs/rapport/

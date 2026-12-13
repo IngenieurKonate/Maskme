@@ -17,7 +17,7 @@ Le besoin et le périmètre du projet sont décrits dans [PRD.md](PRD.md). Le co
 | Membre | Responsabilités | Branches |
 |---|---|---|
 | **Bachirou** | Préparation des données, modèle principal, métriques et performances CPU du modèle principal, code d'évaluation commun, détecteur CamemBERT | `feature/data-preparation`, `feature/main-model` |
-| **Karamo** | Modèle baseline, métriques et performances CPU de la baseline, application web (services + Streamlit), choix du LLM | `feature/baseline_model`, `feature/app` |
+| **Karamo** | Modèle baseline, métriques et performances CPU de la baseline, détecteur à règles et détecteur combiné, application web (services + Streamlit), choix du LLM | `feature/baseline_model`, `feature/app` |
 
 ---
 
@@ -29,10 +29,10 @@ Le besoin et le périmètre du projet sont décrits dans [PRD.md](PRD.md). Le co
 |---|---|---|---|
 | B0 | Explorer les datasets (structure, étiquettes, longueur des textes, petites expériences) et fixer la conversion des étiquettes de la section [12.1 du PRD](PRD.md#121-étiquettes) | `notebooks/00_data_exploration.ipynb` | `feature/data-preparation` |
 | B1 | Télécharger les datasets bruts vers `data/raw/` du Drive | `scripts/data/loader.py` | `feature/data-preparation` |
-| B2 | Filtrer le français, convertir les étiquettes vers les 5 catégories, fusionner les entités adjacentes (voir [PRD 12.1](PRD.md#121-étiquettes)) | `scripts/data/cleaning.py` | `feature/data-preparation` |
-| B3 | Découper en train / validation / test (80 / 10 / 10, graine 42) et écrire les splits sur le Drive | `scripts/data/splitting.py` | `feature/data-preparation` |
+| B2 | Filtrer le français, convertir les étiquettes vers les 6 catégories du modèle, fusionner les entités adjacentes, résoudre les chevauchements, supprimer les doublons (voir [PRD 12.1](PRD.md#121-étiquettes)) | `scripts/data/cleaning.py` | `feature/data-preparation` |
+| B3 | Découper chaque dataset en train / validation / test (80 / 10 / 10, graine 42), réunir et mélanger, puis écrire les splits sur le Drive | `scripts/data/splitting.py` | `feature/data-preparation` |
 | B4 | Convertir les entités (positions en caractères) en étiquettes BIO par token pour l'entraînement | `scripts/data/alignment.py` | `feature/data-preparation` |
-| B5 | Rédiger le jeu de test manuel (environ 50 textes réalistes) | `data/splits/test_manuel.jsonl` (Drive) | `feature/data-preparation` |
+| B5 | Rédiger le jeu de test manuel (environ 100 textes réalistes, au moins 10 entités pour chacune des 13 catégories, y compris les 7 à règles) | `scripts/data/manual_test.py`, `data/splits/test_manuel.jsonl` (Drive) | `feature/data-preparation` |
 | B6 | Notebook de préparation : exécution de B1 à B5, statistiques par catégorie sur les splits | `notebooks/01_data_preparation.ipynb` | `feature/data-preparation` |
 | B7 | Code d'évaluation commun : métriques par entité et performances CPU | `scripts/evaluation/metrics.py`, `scripts/evaluation/cpu_performance.py`, `configs/evaluation.yaml` | `feature/main-model` |
 | B8 | Détecteur CamemBERT commun aux deux modèles (passages avec chevauchement, regroupement, fusion) | `src/models/camembert_detector.py` | `feature/main-model` |
@@ -47,11 +47,11 @@ Le besoin et le périmètre du projet sont décrits dans [PRD.md](PRD.md). Le co
 | K1 | Service d'anonymisation : masquage numéroté et démasquage (voir [PRD 12.6](PRD.md#126-services-de-lapplication)) | `src/services/anonymisation_service.py` | `feature/app` |
 | K2 | Lecture des fichiers `.txt` et `.pdf` | `src/services/file_reader_service.py` | `feature/app` |
 | K3 | Choix du LLM, service d'envoi des messages, ajout du client dans `requirements.txt` | `src/services/chat_service.py` | `feature/app` |
-| K4 | Page Masquage et page Chat, d'abord avec un détecteur provisoire (quelques regex qui implémentent `Detector`) | `src/app/app.py`, `src/app/pages/` | `feature/app` |
+| K4 | Détecteur à règles `RulesDetector` (7 catégories, voir [PRD 12.4](PRD.md#124-interface-de-détection)), puis page Masquage et page Chat, d'abord avec ce seul détecteur | `src/models/rules_detector.py`, `src/app/app.py`, `src/app/pages/` | `feature/app` |
 | K5 | Entraînement de la baseline (encodeur gelé, tête entraînée) | `scripts/models/baseline_model/train.py`, `configs/baseline_model.yaml`, `notebooks/02_baseline_model.ipynb` | `feature/baseline_model` |
 | K6 | Métriques et performances CPU de la baseline | `reports/baseline_model/` | `feature/baseline_model` |
-| K7 | Brancher `CamembertDetector` dans l'application à la place du détecteur provisoire | `src/app/` | `feature/app` |
-| K8 | Tests unitaires de ses modules | `tests/test_anonymisation_service.py`, `tests/test_file_reader_service.py`, `tests/test_chat_service.py`, `tests/test_baseline_model.py` | branche concernée |
+| K7 | Détecteur combiné `CombinedDetector` (modèle + règles, la règle l'emporte en cas de chevauchement), branché dans l'application. Évaluation des règles sur le test manuel | `src/models/combined_detector.py`, `src/app/`, `reports/comparaison/metrics_rules_test_manuel.json` | `feature/app` |
+| K8 | Tests unitaires de ses modules | `tests/test_anonymisation_service.py`, `tests/test_file_reader_service.py`, `tests/test_chat_service.py`, `tests/test_baseline_model.py`, `tests/test_rules_detector.py`, `tests/test_combined_detector.py` | branche concernée |
 
 ### 2.3 Tâches communes
 
@@ -84,7 +84,29 @@ Tous                                                          [ C1, C3     ]
 | **M4** | J11 | Application fonctionnelle avec le vrai détecteur | Démonstration |
 | **M5** | J14 | Comparaison terminée, toutes les branches fusionnées, README final | Rendu |
 
-**Dépendances à surveiller** : la baseline attend M1, et l'intégration de l'application attend M2. En attendant, Karamo avance sur les services et l'application avec le détecteur provisoire. Le contrat d'interfaces ([PRD, section 12](PRD.md#12-contrat-dinterfaces)) garantit que le passage au vrai détecteur ne change rien d'autre.
+**Dépendances à surveiller** : la baseline attend M1, et l'intégration de l'application attend M2. En attendant, Karamo avance sur les services et l'application avec le détecteur à règles. Le contrat d'interfaces ([PRD, section 12](PRD.md#12-contrat-dinterfaces)) garantit que le passage au vrai détecteur ne change rien d'autre.
+
+### 2.5 État d'avancement
+
+| Tâche | État |
+|---|---|
+| B0 à B6 : données | **Terminé.** Splits sur le Drive : `train.jsonl` (53 107 textes), `validation.jsonl` (6 639), `test.jsonl` (6 638), `test_manuel.jsonl` (105) |
+| B4 : alignement BIO | **Terminé** : `scripts/data/alignment.py`, utilisable pour l'entraînement |
+| M1 | Dès la fusion de `feature/data-preparation` dans `main` |
+| B7 à B11, K1 à K8, C1 à C3 | À faire |
+
+**Pour démarrer la baseline (K5)**, après M1 :
+
+```python
+from scripts.data.alignment import encode_examples
+from scripts.data.loader import read_jsonl
+
+train = read_jsonl(get_data_dir() / "splits" / "train.jsonl")
+passages = encode_examples(train, tokenizer, max_length=512, stride=128)
+# padding lot par lot : DataCollatorForTokenClassification
+```
+
+Le modèle se construit avec `num_labels=len(LABELS)`, `id2label=ID2LABEL` et `label2id=LABEL2ID` (`src/models/labels.py`, 13 étiquettes BIO). Le split `test` et le test manuel ne servent qu'à l'évaluation finale.
 
 ---
 
@@ -144,6 +166,16 @@ Puis remplir `.env` avec son propre chemin local vers le dossier Drive, par exem
 RACINE_DRIVE=G:/Mon Drive/Colab_projects/projet_nlp_bdia3/Maskme
 ```
 
+**Se placer sur sa branche** : juste après le clonage, on est sur `main`. Chacun passe sur sa branche et y récupère le contenu de `main` :
+
+```powershell
+git switch feature/baseline_model   # Karamo : puis la même chose pour feature/app
+git merge origin/main
+git push
+```
+
+Ce `git push` est indispensable : Colab clone la branche depuis GitHub, pas depuis l'ordinateur.
+
 **VS Code** : installer les extensions **Python**, **Jupyter** et **Google Colab**.
 
 ### 3.3 GitHub : branches et Pull Requests
@@ -194,10 +226,12 @@ Quand une tâche est terminée : ouvrir une **Pull Request vers `main`**, l'autr
 ```
 Maskme/
 ├── data/
-│   ├── raw/            # datasets bruts (ai4privacy/, gretel/)
+│   ├── raw/            # datasets bruts (ai4privacy_pii_masking_200k/, gretel_synthetic_pii_finance/)
 │   ├── clean/          # ai4privacy.jsonl, gretel.jsonl (format commun)
 │   └── splits/         # train.jsonl, validation.jsonl, test.jsonl, test_manuel.jsonl
 ├── models/
+│   ├── pretrained/
+│   │   └── camembert-base/  # copie de sauvegarde (le code charge almanach/camembert-base depuis Hugging Face)
 │   ├── baseline/
 │   │   ├── checkpoints/
 │   │   └── final/      # modèle retenu, chargé par l'application
@@ -241,7 +275,7 @@ Chaque fichier a un responsable. On ne modifie que ses propres fichiers. Pour un
 
 | Dépôt GitHub | Drive |
 |---|---|
-| `scripts/data/` (`loader.py`, `cleaning.py`, `splitting.py`) | `data/` (raw, clean, splits, test manuel) |
+| `scripts/data/` (`loader.py`, `cleaning.py`, `splitting.py`, `manual_test.py`) | `data/` (raw, clean, splits, test manuel) |
 | `scripts/models/main_model/` | `models/main_model/` |
 | `configs/main_model.yaml`, `configs/evaluation.yaml` | `reports/main_model/` |
 | `notebooks/00_data_exploration.ipynb`, `01_data_preparation.ipynb`, `03_main_model.ipynb` | |
@@ -253,11 +287,12 @@ Chaque fichier a un responsable. On ne modifie que ses propres fichiers. Pour un
 | Dépôt GitHub | Drive |
 |---|---|
 | `src/app/` (`app.py`, `pages/`) | `models/baseline/` |
+| `src/models/rules_detector.py`, `src/models/combined_detector.py` | |
 | `src/services/` (anonymisation, lecture de fichiers, chat) | `reports/baseline_model/` |
 | `scripts/models/baseline_model/` | |
 | `configs/baseline_model.yaml` | |
 | `notebooks/02_baseline_model.ipynb` | |
-| `tests/test_anonymisation_service.py`, `test_file_reader_service.py`, `test_chat_service.py`, `test_baseline_model.py` | |
+| `tests/test_anonymisation_service.py`, `test_file_reader_service.py`, `test_chat_service.py`, `test_baseline_model.py`, `test_rules_detector.py`, `test_combined_detector.py` | |
 | `reports/baseline_model/` | |
 
 **Communs**
