@@ -1,0 +1,14 @@
+# Évaluation commune aux deux modèles (scripts/evaluation/run.py)
+
+# Splits évalués (data/splits/<nom>.jsonl) : réservés à l'évaluation finale
+splits:
+  - test
+  - test_manuel
+
+# Mesure des performances CPU
+cpu:
+  split: test        # les textes mesurés sont tirés au hasard dans ce split
+  num_texts: 200     # nombre de textes mesurés
+  warmup: 10         # textes traités avant la mesure, non comptés
+  num_threads: 4     # threads utilisés par PyTorch
+  seed: 42           # même tirage pour les deux modèles
