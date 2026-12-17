@@ -1,0 +1,11 @@
+{
+  "model": "main_model",
+  "machine": "Intel64 Family 6 Model 142 Stepping 11, GenuineIntel",
+  "latency_mean_ms": 147.8,
+  "latency_p95_ms": 450.29,
+  "throughput_texts_per_s": 6.77,
+  "memory_max_mb": 931.1,
+  "model_size_mb": 440.2,
+  "num_texts": 200,
+  "num_threads": 4
+}

@@ -7,6 +7,7 @@
 
 Le modèle est lu dans models/<modèle>/final/. Fichiers écrits dans reports/main_model/ ou
 reports/baseline_model/ : metrics_test.json, metrics_test_manuel.json, cpu_performance.json.
+Une matrice de confusion par split est enregistrée dans reports/figures/.
 Les réglages sont dans configs/evaluation.yaml.
 """
 
@@ -22,10 +23,24 @@ from scripts.evaluation.cpu_performance import measure_cpu_performance
 from scripts.evaluation.metrics import evaluate_detector, save_json
 from src.config import get_data_dir, get_models_dir, get_reports_dir
 from src.models.camembert_detector import CamembertDetector
+from src.models.detector import Detector, Entity
 from src.models.labels import CATEGORIES
 
 CONFIG = Path(__file__).resolve().parents[2] / "configs" / "evaluation.yaml"
 DOSSIER_RAPPORT = {"main_model": "main_model", "baseline": "baseline_model"}
+
+
+class CachedDetector(Detector):
+    """Garde les entités de chaque texte, pour ne pas lancer le modèle deux fois."""
+
+    def __init__(self, detector: Detector):
+        self.detector = detector
+        self.cache: dict[str, list[Entity]] = {}
+
+    def detect(self, text: str) -> list[Entity]:
+        if text not in self.cache:
+            self.cache[text] = self.detector.detect(text)
+        return self.cache[text]
 
 
 def main() -> None:
@@ -53,11 +68,17 @@ def main() -> None:
         print("Performances CPU :", mesures)
 
     if args.only != "cpu":
+        # Importé ici pour ne pas compter matplotlib dans la mémoire mesurée plus haut
+        from scripts.evaluation.figures import confusion_counts, plot_confusion, save_figure
+
         for split in config["splits"]:
             exemples = read_jsonl(splits_dir / f"{split}.jsonl")
-            resultat = evaluate_detector(detector, exemples, categories=CATEGORIES, progress=True)
+            avec_cache = CachedDetector(detector)
+            resultat = evaluate_detector(avec_cache, exemples, categories=CATEGORIES, progress=True)
             save_json({"model": args.model, "split": split, **resultat},
                       rapports / f"metrics_{split}.json")
+            save_figure(plot_confusion(confusion_counts(avec_cache, exemples)),
+                        get_reports_dir() / "figures" / f"{rapports.name}_confusion_{split}.png")
             print(f"{split} :", resultat["global"])
 
     print("Rapports écrits dans", rapports)
