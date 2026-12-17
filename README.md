@@ -1,184 +1,283 @@
-# Maskme
+<div align="center">
 
-**Filtre local de données personnelles avant transmission à un LLM.**
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0C0D12&height=170&section=header&text=Demandez%20tout%20%C3%A0%20l%27IA.&fontSize=46&fontColor=F2F1EC&fontAlignY=40&desc=Ne%20lui%20confiez%20rien%20de%20vous.&descSize=22&descAlignY=68" width="100%" alt="Demandez tout à l'IA. Ne lui confiez rien de vous." />
 
-Maskme détecte et masque, directement sur votre ordinateur, les données personnelles d'un texte français avant de l'envoyer à un LLM externe (ChatGPT, Claude, Gemini...). Le texte original ne quitte jamais la machine.
+<br/>
+<br/>
 
-```
-Entrée  : Je soussigné Monsieur Koné Moussa, né le 03/07/2000.
-Sortie  : Je soussigné Monsieur [NOM_1], né le [DATE_NAISSANCE_1].
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/maskme_logotype_couleur-sur-encre.svg" />
+  <img src="docs/assets/maskme_logotype_couleur-sur-papier.svg" width="360" alt="Maskme" />
+</picture>
 
-**Catégories détectées** :
+### Filtre local de données personnelles avant transmission à un LLM
 
-- par le modèle : `NOM`, `EMAIL`, `TELEPHONE`, `ADRESSE`, `DATE_NAISSANCE`, `MOT_DE_PASSE` ;
-- par des règles : `IBAN`, `CARTE_BANCAIRE`, `IP`, `CLE_API`, `CRYPTO`, `PIN`, `PASSEPORT` ;
-- **+ 2** renforcées par des règles : `MOT_DE_PASSE` et `EMAIL`, car le modèle manque la plupart des mots de passe réalistes et quelques e-mails.
+<img src="https://readme-typing-svg.demolab.com?font=Martian+Mono&weight=500&size=20&pause=1400&color=6A5CFF&center=true&vCenter=true&width=720&lines=Kon%C3%A9+Moussa+%E2%86%92+%5BNOM_1%5D;moussa.kone%40mail.ci+%E2%86%92+%5BEMAIL_1%5D;%2B225+07+08+09+10+11+%E2%86%92+%5BTELEPHONE_1%5D;Le+texte+original+ne+quitte+jamais+votre+machine." alt="Exemples de masquage" />
 
----
+<br/>
 
-## Fonctionnement
+![Python](https://img.shields.io/badge/Python-3.10+-0C0D12?style=for-the-badge&logo=python&logoColor=F2F1EC)
+![PyTorch](https://img.shields.io/badge/PyTorch-0C0D12?style=for-the-badge&logo=pytorch&logoColor=F2F1EC)
+![Hugging Face](https://img.shields.io/badge/CamemBERT-Transformers-0C0D12?style=for-the-badge&logo=huggingface&logoColor=F2F1EC)
+![Streamlit](https://img.shields.io/badge/Streamlit-0C0D12?style=for-the-badge&logo=streamlit&logoColor=F2F1EC)
+![Google Colab](https://img.shields.io/badge/Colab-GPU-0C0D12?style=for-the-badge&logo=googlecolab&logoColor=F2F1EC)
 
-```
-                ┌─▶ CamemBERT + tête de classification ─┐
-Texte original ─┤                                       ├─▶ fusion (la règle l'emporte)
-                └─▶ règles (IBAN, carte bancaire, IP...) ┘
-   ─▶ masquage numéroté ([NOM_1], [EMAIL_1]...) ─▶ aperçu local
-   ─▶ envoi du texte masqué au LLM ─▶ démasquage local de la réponse
-```
+![F1 test](https://img.shields.io/badge/F1%20test-0%2C971-4A3CE0?style=flat-square&labelColor=1B1D26)
+![F1 test manuel](https://img.shields.io/badge/F1%20test%20manuel-0%2C866-4A3CE0?style=flat-square&labelColor=1B1D26)
+![CPU](https://img.shields.io/badge/CPU-148%20ms%20%2F%20texte-4A3CE0?style=flat-square&labelColor=1B1D26)
+![Last commit](https://img.shields.io/github/last-commit/IngenieurKonate/Maskme?style=flat-square&color=4A3CE0&labelColor=1B1D26)
+![Licence](https://img.shields.io/github/license/IngenieurKonate/Maskme?style=flat-square&color=4A3CE0&labelColor=1B1D26)
 
-Le modèle et les règles analysent le même texte original, en parallèle. Tout s'exécute sur l'ordinateur de l'utilisateur.
-
-- **Modèle** : [CamemBERT-base](https://huggingface.co/almanach/camembert-base) fine-tuné en classification de tokens (étiquettes BIO).
-- **Baseline** : le même modèle avec l'encodeur gelé, seule la tête de classification est entraînée.
-- **Données** : parties françaises de [AI4Privacy pii-masking-200k](https://huggingface.co/datasets/ai4privacy/pii-masking-200k) (61 958 phrases) et [Gretel synthetic_pii_finance_multilingual](https://huggingface.co/datasets/gretelai/synthetic_pii_finance_multilingual) (4 426 documents financiers), nettoyées et mélangées en train / validation / test (80 / 10 / 10), plus un jeu de test manuel de 105 textes réalistes.
-- **Exécution** : entraînement sur GPU (Google Colab), inférence locale sur CPU.
-
-**Application Streamlit** :
-
-| Page | Fonction |
-|---|---|
-| **Masquage** | Coller un texte ou charger un `.txt` / `.pdf`, puis obtenir le texte masqué |
-| **Chat** | Discuter avec un LLM : chaque message est masqué avant l'envoi, et la réponse est démasquée localement |
+</div>
 
 ---
 
-## Structure du dépôt
+## Le problème
 
-```
-Maskme/
-├── configs/                    # hyperparamètres (baseline, modèle principal, évaluation)
-├── data/                       # vide sur GitHub : les données sont sur le Drive (voir data/indication.md)
-├── docs/
-│   ├── PRD.md                  # besoin, périmètre, exigences, critères de réussite, contrat d'interfaces
-│   ├── collaboration.md        # tâches, méthode de travail, propriété des fichiers
-│   └── collaboration.pdf       # même contenu, version PDF (source : collaboration.tex)
-├── notebooks/
-│   ├── 00_data_exploration.ipynb
-│   ├── 01_data_preparation.ipynb
-│   ├── 02_baseline_model.ipynb
-│   ├── 03_main_model.ipynb
-│   └── 04_comparaison.ipynb
-├── reports/                    # métriques (JSON) et figures (PNG)
-├── scripts/
-│   ├── data/                   # chargement, nettoyage, découpage, test manuel, alignement BIO
-│   ├── evaluation/             # métriques, performances CPU et graphiques communs
-│   ├── models/                 # entraînement de la baseline et du modèle principal
-│   └── sync_reports.py         # copie des rapports du Drive vers reports/
-├── src/
-│   ├── app/                    # application Streamlit
-│   ├── models/                 # étiquettes, interface Detector, détecteurs CamemBERT, à règles et combiné
-│   ├── services/               # anonymisation, lecture de fichiers, chat
-│   └── config.py               # chemins vers le Drive partagé
-└── tests/
+On colle chaque jour dans ChatGPT, Claude ou Gemini des contrats, des courriels, des CV et des relevés bancaires. Ces textes contiennent des noms, des adresses, des numéros de téléphone, des IBAN et parfois des mots de passe. Une fois envoyés, ils quittent la machine de l'utilisateur et sont traités par un service externe sur lequel il n'a aucun contrôle.
+
+Masquer ces données à la main est lent et on en oublie toujours. Les outils d'anonymisation existants sont surtout conçus pour l'anglais, ou fonctionnent dans le cloud, ce qui revient à confier les données à un autre service pour les protéger.
+
+## La solution
+
+**Maskme** analyse le texte **sur l'ordinateur de l'utilisateur**, repère les données personnelles et les remplace par des étiquettes numérotées avant tout envoi. Le LLM reçoit un texte qu'il comprend toujours, mais qui ne dit plus rien de la personne. Sa réponse est ensuite démasquée localement.
+
+```diff
+- Je soussigné Monsieur Koné Moussa, né le 03/07/2000, joignable au 07 08 09 10 11.
++ Je soussigné Monsieur [NOM_1], né le [DATE_NAISSANCE_1], joignable au [TELEPHONE_1].
 ```
 
-Les données et les modèles entraînés sont stockés sur un **Google Drive partagé**, jamais sur GitHub. Le code y accède via la variable `RACINE_DRIVE` du fichier `.env`.
+La numérotation (`[NOM_1]`, `[NOM_2]`…) garde la cohérence du texte : une même valeur reçoit toujours la même étiquette, dans tout le texte et dans toute la conversation. C'est ce qui permet de rétablir les vraies valeurs dans la réponse du LLM.
+
+---
+
+## Comment ça marche
+
+```mermaid
+flowchart LR
+    A([Texte original]) --> M[CamemBERT fine-tuné<br/>classification de tokens]
+    A --> R[Règles<br/>formats fixes]
+    M --> F{Fusion<br/>la règle l'emporte}
+    R --> F
+    F --> K[Masquage numéroté<br/>NOM_1, EMAIL_1…]
+    K --> P[Aperçu local<br/>relecture]
+    P --> L[(LLM externe)]
+    L --> D[Démasquage local<br/>de la réponse]
+    D --> Z([Réponse lisible])
+
+    style A fill:#FFB21E,color:#0C0D12,stroke:#0C0D12
+    style K fill:#6A5CFF,color:#F2F1EC,stroke:#0C0D12
+    style L fill:#1B1D26,color:#F2F1EC,stroke:#5B6072
+    style Z fill:#4A3CE0,color:#F2F1EC,stroke:#0C0D12
+```
+
+Deux détecteurs lisent le même texte original, en parallèle :
+
+- **Le modèle** reconnaît ce qui dépend du contexte. « Moussa » est un nom dans « Monsieur Moussa Koné », pas dans « la rue Moussa Koné ».
+- **Les règles** reconnaissent ce qui suit un format fixe et vérifiable (IBAN, numéro de carte, adresse IP…). Une expression régulière y est plus fiable qu'un modèle, et ne coûte rien.
+
+En cas de chevauchement, la règle l'emporte, car un format validé est plus sûr qu'une prédiction.
+
+<details>
+<summary><b>Les 13 catégories détectées</b></summary>
+
+<br/>
+
+| Détecteur | Catégories | Pourquoi ce détecteur |
+|:---|:---|:---|
+| **Modèle CamemBERT** | `NOM`, `EMAIL`, `TELEPHONE`, `ADRESSE`, `DATE_NAISSANCE`, `MOT_DE_PASSE` | Leur forme varie et le contexte décide (une date n'est une date de naissance que si la phrase le dit) |
+| **Règles** | `IBAN`, `CARTE_BANCAIRE`, `IP`, `CLE_API`, `CRYPTO`, `PIN`, `PASSEPORT` | Format fixe, souvent avec un contrôle (modulo 97 pour l'IBAN, Luhn pour les cartes, mot-clé pour le PIN et le passeport) |
+| **Renfort par règles** | `MOT_DE_PASSE`, `EMAIL` | Le modèle manque la plupart des mots de passe choisis par un humain et quelques e-mails |
+
+Les étiquettes du modèle suivent le schéma **BIO** (`B-NOM` début d'entité, `I-NOM` suite, `O` hors entité), défini dans [`src/models/labels.py`](src/models/labels.py).
+
+</details>
+
+<details>
+<summary><b>Le modèle : CamemBERT, baseline et modèle principal</b></summary>
+
+<br/>
+
+Le modèle repose sur [CamemBERT-base](https://huggingface.co/almanach/camembert-base), un encodeur de type RoBERTa pré-entraîné sur du français, auquel on ajoute une tête de classification de tokens. Deux variantes sont entraînées sur les mêmes données et évaluées avec le même code :
+
+| Variante | Ce qui est entraîné | Rôle |
+|:---|:---|:---|
+| **Baseline** | La tête seule, l'encodeur est gelé | Mesurer ce que CamemBERT sait déjà sans adaptation |
+| **Modèle principal** | L'encodeur et la tête (fine-tuning complet) | Le modèle livré dans l'application |
+
+Hyperparamètres du modèle principal ([`configs/main_model.yaml`](configs/main_model.yaml)) : taux d'apprentissage 3e-5, lots de 16, 3 époques, échauffement sur 10 % des pas, graine 42. Les textes longs sont découpés en passages de 512 tokens qui se chevauchent de 128 tokens, pour qu'aucune entité ne soit coupée sans être vue entière dans un autre passage.
+
+</details>
+
+<details>
+<summary><b>Les données</b></summary>
+
+<br/>
+
+- **[AI4Privacy pii-masking-200k](https://huggingface.co/datasets/ai4privacy/pii-masking-200k)**, partie française : 61 958 phrases synthétiques annotées.
+- **[Gretel synthetic_pii_finance_multilingual](https://huggingface.co/datasets/gretelai/synthetic_pii_finance_multilingual)**, partie française : 4 426 documents financiers.
+
+Chaque source est nettoyée (étiquettes ramenées aux 6 catégories du modèle, entités adjacentes fusionnées, chevauchements résolus, doublons supprimés), découpée en train / validation / test (80 / 10 / 10), puis les deux sources sont réunies et mélangées.
+
+Un **jeu de test manuel** de 105 textes réalistes, écrits à la main, complète l'évaluation. Les données synthétiques sont régulières ; ce jeu mesure ce que le modèle vaut sur des textes qui leur ressemblent moins.
+
+Les données et les modèles entraînés restent sur un Google Drive partagé, jamais sur GitHub (voir [`data/indication.md`](data/indication.md)).
+
+</details>
+
+---
+
+## Résultats du modèle principal
+
+Mesures au niveau de l'**entité** : une détection n'est juste que si ses bornes et sa catégorie sont exactes.
+
+<div align="center">
+
+| | Test (6 638 textes) | Test manuel (105 textes réalistes) |
+|:---|:---:|:---:|
+| Précision | 0,963 | 0,849 |
+| Rappel | 0,980 | 0,884 |
+| **F1** | **0,971** | **0,866** |
+| Rappel de masquage | 0,989 | 0,923 |
+
+</div>
+
+Le **rappel de masquage** est la part des caractères personnels effectivement masqués. C'est la mesure qui compte pour la confidentialité : une entité dont les bornes sont décalées d'un caractère compte comme une erreur pour le F1, mais la donnée est quand même cachée.
+
+<details>
+<summary><b>Détail par catégorie (test)</b></summary>
+
+<br/>
+
+| Catégorie | Précision | Rappel | F1 | Entités |
+|:---|:---:|:---:|:---:|:---:|
+| `NOM` | 0,964 | 0,983 | 0,973 | 3 049 |
+| `EMAIL` | 0,986 | 0,988 | 0,987 | 574 |
+| `TELEPHONE` | 0,978 | 0,990 | 0,984 | 411 |
+| `ADRESSE` | 0,941 | 0,967 | 0,954 | 1 466 |
+| `DATE_NAISSANCE` | 0,929 | 0,959 | 0,944 | 122 |
+| `MOT_DE_PASSE` | 0,997 | 0,992 | 0,995 | 377 |
+
+<img src="reports/figures/main_model_confusion_test.png" width="100%" alt="Matrice de confusion du modèle principal sur le test" />
+
+Toutes les métriques sont dans [`reports/main_model/`](reports/main_model/), les figures dans [`reports/figures/`](reports/figures/).
+
+</details>
+
+**Sur CPU** (Intel Core i5-8265U, 4 threads) : 148 ms par texte en moyenne, 450 ms au 95e centile, 931 Mo de mémoire au maximum, pour un modèle de 440 Mo. Une page d'environ 500 mots est traitée en 1,6 s.
+
+**Limite connue** : le modèle manque la plupart des mots de passe choisis par un humain (`Abidjan2024!`), car ceux des données d'entraînement sont des suites aléatoires. Le renfort par règles sert à combler ce trou.
+
+---
+
+## L'application
+
+Une application **Streamlit** qui tourne entièrement en local :
+
+| Page | Ce qu'elle fait |
+|:---|:---|
+| **Masquage** | Coller un texte ou charger un `.txt` ou un `.pdf`, relire le texte masqué, l'exporter |
+| **Chat** | Discuter avec un LLM : chaque message est masqué avant l'envoi, chaque réponse est démasquée à l'arrivée |
 
 ---
 
 ## Installation
 
-Prérequis : Python 3.10 ou plus récent, accès au Drive partagé `Maskme` et [Google Drive pour ordinateur](https://www.google.com/drive/download/) (le Drive apparaît comme un disque, par exemple `G:`).
+Prérequis : Python 3.10 ou plus récent. Pour utiliser les modèles entraînés, il faut aussi un accès au Drive partagé `Maskme` et [Google Drive pour ordinateur](https://www.google.com/drive/download/), qui monte le Drive comme un disque local.
 
-```powershell
+```bash
 git clone https://github.com/IngenieurKonate/Maskme.git
 cd Maskme
 python -m venv .venv
-.venv\Scripts\Activate.ps1
+source .venv/bin/activate          # Windows : .venv\Scripts\Activate.ps1
 pip install -r requirements_dev.txt
-copy .env.example .env
+cp .env.example .env               # Windows : copy .env.example .env
 ```
 
-Remplir ensuite `.env` :
+Puis remplir `.env` :
 
-| Variable | Description |
-|---|---|
+| Variable | Rôle |
+|:---|:---|
 | `RACINE_DRIVE` | Chemin local du dossier `Maskme` sur le Drive, par exemple `G:/Mon Drive/Colab_projects/projet_nlp_bdia3/Maskme` |
 | `LLM_API_KEY` | Clé API du LLM utilisé par la page Chat |
 | `LLM_MODEL` | Nom du modèle LLM |
 
-Chaque membre travaille ensuite sur ses propres branches, jamais directement sur `main` (voir [docs/collaboration.md](docs/collaboration.md#33-github--branches-et-pull-requests)) :
-
-```powershell
-git switch feature/baseline_model   # ou feature/app, feature/main-model...
-git merge origin/main               # récupérer ce qui a été fusionné dans main
-git push
-```
+Le fichier `.env` est ignoré par Git : les clés ne quittent pas la machine.
 
 ## Utilisation
 
-**Lancer l'application**
-
-```powershell
-streamlit run src/app/app.py
+```bash
+streamlit run src/app/app.py                  # lancer l'application
+pytest                                        # lancer les tests
+python -m scripts.evaluation.run main_model   # évaluer un modèle (ou : baseline)
 ```
 
-**Lancer les tests**
-
-```powershell
-pytest
-```
-
-**Évaluer un modèle entraîné** (scores, vitesse et matrices de confusion, écrits sur le Drive) :
-
-```powershell
-python -m scripts.evaluation.run main_model   # ou baseline
-```
-
-**Entraîner un modèle** : ouvrir `notebooks/02_baseline_model.ipynb` ou `notebooks/03_main_model.ipynb` dans VS Code avec un kernel Colab GPU. La procédure est détaillée dans [docs/collaboration.md](docs/collaboration.md#35-google-colab--entraîner-sur-gpu).
+Pour **entraîner** un modèle, ouvrir [`notebooks/02_baseline_model.ipynb`](notebooks/02_baseline_model.ipynb) ou [`notebooks/03_main_model.ipynb`](notebooks/03_main_model.ipynb) avec un kernel Google Colab sur GPU. La procédure est détaillée dans [`docs/collaboration.md`](docs/collaboration.md#35-google-colab--entraîner-sur-gpu).
 
 ---
 
-## État d'avancement
+<details>
+<summary><b>Structure du dépôt</b></summary>
+
+<br/>
+
+```
+Maskme/
+├── configs/           # hyperparamètres : baseline, modèle principal, évaluation
+├── data/              # vide sur GitHub, les données sont sur le Drive
+├── docs/              # PRD, organisation du travail, proposition initiale
+├── notebooks/         # 00 exploration → 01 préparation → 02 baseline → 03 modèle principal → 04 comparaison
+├── reports/           # métriques (JSON) et figures (PNG)
+├── scripts/
+│   ├── data/          # chargement, nettoyage, découpage, test manuel, alignement BIO
+│   ├── evaluation/    # métriques par entité, performances CPU, graphiques
+│   └── models/        # entraînement de la baseline et du modèle principal
+├── src/
+│   ├── app/           # application Streamlit (pages Masquage et Chat)
+│   ├── models/        # étiquettes, interface Detector, détecteurs
+│   ├── services/      # anonymisation, lecture de fichiers, chat
+│   └── config.py      # chemins vers le Drive partagé
+└── tests/
+```
+
+Le code est séparé en deux mondes qui ne se mélangent pas : `scripts/` produit les données et les modèles, `src/` les utilise. Toute la logique de détection passe par une interface commune `Detector` ([`src/models/detector.py`](src/models/detector.py)), si bien que l'application ne sait pas si elle parle au modèle, aux règles ou aux deux.
+
+</details>
+
+<details>
+<summary><b>État d'avancement</b></summary>
+
+<br/>
 
 | Élément | État |
-|---|---|
-| Structure du dépôt et du Drive | ✅ En place |
-| Contrat d'interfaces (`labels.py`, `detector.py`, `config.py`) | ✅ En place |
-| Exploration des données | ✅ Terminée (`notebooks/00_data_exploration.ipynb`) |
-| Préparation des données | ✅ Terminée : splits et test manuel sur le Drive (`notebooks/01_data_preparation.ipynb`) |
-| Alignement BIO pour l'entraînement | ✅ En place (`scripts/data/alignment.py`) |
-| Détecteur à règles et détecteur combiné | ⏳ À faire |
-| Modèle baseline | ⏳ À faire |
-| Détecteur CamemBERT | ✅ En place (`src/models/camembert_detector.py`) |
-| Code d'évaluation | ✅ En place (`scripts/evaluation/`) |
-| Modèle principal | ✅ Entraîné et évalué (`notebooks/03_main_model.ipynb`) |
-| Comparaison des deux modèles | ⏳ À faire |
+|:---|:---|
+| Exploration et préparation des données | ✅ Terminées |
+| Alignement BIO, détecteur CamemBERT, code d'évaluation | ✅ En place |
+| Modèle principal | ✅ Entraîné et évalué |
+| Modèle baseline | ⏳ En cours |
+| Détecteur à règles et détecteur combiné | ⏳ En cours |
+| Comparaison des deux modèles | ⏳ En cours |
 | Application Streamlit | 🔧 Squelette en place |
 
-### Résultats du modèle principal
-
-| | Test (6 638 textes) | Test manuel (105 textes réalistes) |
-|---|---|---|
-| Précision | 0,963 | 0,849 |
-| Rappel | 0,980 | 0,884 |
-| F1 | **0,971** | **0,866** |
-| Rappel de masquage (part des caractères personnels masqués) | 0,989 | 0,923 |
-
-Vitesse sur CPU (Intel Core i5-8265U) : 148 ms par texte en moyenne, 1,6 s pour une page d'environ 500 mots.
-
-Limite connue : le modèle manque la plupart des mots de passe choisis par un humain (`Abidjan2024!`), car ceux des données d'entraînement sont des suites aléatoires. Détail des scores dans [reports/main_model/](reports/main_model/).
-
-Le planning et la répartition des tâches sont dans [docs/collaboration.md](docs/collaboration.md#2-répartition-des-tâches).
-
----
-
-## Équipe
-
-| Membre | Rôle |
-|---|---|
-| **Bachirou** | Préparation des données, modèle principal, évaluation |
-| **Karamo** | Modèle baseline, détecteurs à règles et combiné, application web |
-
-Projet de fin de module NLP, BDIA 3.
+</details>
 
 ## Documentation
 
-- [PRD](docs/PRD.md) : besoin, périmètre, exigences, critères de réussite, contrat d'interfaces.
-- [Collaboration](docs/collaboration.md) ([PDF](docs/collaboration.pdf)) : répartition des tâches, état d'avancement, méthode de travail, propriété des fichiers.
-- [Proposition initiale](docs/Proposition_projet_NLP_Filtre_local.pdf).
+- [**PRD**](docs/PRD.md) : besoin, périmètre, exigences, critères de réussite, contrat d'interfaces.
+- [**Collaboration**](docs/collaboration.md) ([PDF](docs/collaboration.pdf)) : répartition des tâches, planning, méthode de travail.
+- [**Proposition initiale**](docs/Proposition_projet_NLP_Filtre_local.pdf).
 
-## Licence
+## Équipe
 
-Voir [LICENSE](LICENSE).
+<div align="center">
+
+| | Rôle |
+|:---|:---|
+| **Sylla Karamo** | Modèle baseline, détecteurs à règles et combiné, application (services et Streamlit) |
+| **Konate Bachirou** | Préparation des données, modèle principal, détecteur CamemBERT, code d'évaluation |
+
+Projet de fin de module NLP · BDIA 3 · Licence [MIT](LICENSE)
+
+</div>
+
+<img src="https://capsule-render.vercel.app/api?type=rect&color=0C0D12&height=60&section=footer" width="100%" alt="" />
