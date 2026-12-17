@@ -22,12 +22,6 @@
 ![Streamlit](https://img.shields.io/badge/Streamlit-0C0D12?style=for-the-badge&logo=streamlit&logoColor=F2F1EC)
 ![Google Colab](https://img.shields.io/badge/Colab-GPU-0C0D12?style=for-the-badge&logo=googlecolab&logoColor=F2F1EC)
 
-![F1 test](https://img.shields.io/badge/F1%20test-0%2C971-4A3CE0?style=flat-square&labelColor=1B1D26)
-![F1 test manuel](https://img.shields.io/badge/F1%20test%20manuel-0%2C866-4A3CE0?style=flat-square&labelColor=1B1D26)
-![CPU](https://img.shields.io/badge/CPU-148%20ms%20%2F%20texte-4A3CE0?style=flat-square&labelColor=1B1D26)
-![Last commit](https://img.shields.io/github/last-commit/IngenieurKonate/Maskme?style=flat-square&color=4A3CE0&labelColor=1B1D26)
-![Licence](https://img.shields.io/github/license/IngenieurKonate/Maskme?style=flat-square&color=4A3CE0&labelColor=1B1D26)
-
 </div>
 
 ---
@@ -54,17 +48,22 @@ La numérotation (`[NOM_1]`, `[NOM_2]`…) garde la cohérence du texte : une m�
 ## Comment ça marche
 
 ```mermaid
-flowchart LR
-    A([Texte original]) --> M[CamemBERT fine-tuné<br/>classification de tokens]
-    A --> R[Règles<br/>formats fixes]
-    M --> F{Fusion<br/>la règle l'emporte}
-    R --> F
-    F --> K[Masquage numéroté<br/>NOM_1, EMAIL_1…]
-    K --> P[Aperçu local<br/>relecture]
-    P --> L[(LLM externe)]
-    L --> D[Démasquage local<br/>de la réponse]
-    D --> Z([Réponse lisible])
+flowchart TB
+    subgraph LOCAL["Sur votre ordinateur"]
+        direction TB
+        A([Texte original]) --> M[Modèle CamemBERT<br/>noms, adresses, dates…]
+        A --> R[Règles<br/>IBAN, cartes, IP…]
+        M --> F[Fusion<br/>la règle l'emporte]
+        R --> F
+        F --> K[Texte masqué<br/>NOM_1, EMAIL_1…]
+        K --> P[Relecture<br/>par l'utilisateur]
+        D[Démasquage<br/>de la réponse] --> Z([Réponse lisible])
+    end
 
+    P -- seul le texte masqué sort --> L[(LLM externe)]
+    L -- réponse avec étiquettes --> D
+
+    style LOCAL fill:none,stroke:#6A5CFF,stroke-width:2px,stroke-dasharray:6 4
     style A fill:#FFB21E,color:#0C0D12,stroke:#0C0D12
     style K fill:#6A5CFF,color:#F2F1EC,stroke:#0C0D12
     style L fill:#1B1D26,color:#F2F1EC,stroke:#5B6072
@@ -73,7 +72,7 @@ flowchart LR
 
 Deux détecteurs lisent le même texte original, en parallèle :
 
-- **Le modèle** reconnaît ce qui dépend du contexte. « Moussa » est un nom dans « Monsieur Moussa Koné », pas dans « la rue Moussa Koné ».
+- **Le modèle** reconnaît ce qui dépend du contexte. Une date n'est une date de naissance que si la phrase le dit : « né le 03/07/2000 » oui, « réunion le 03/07/2000 » non. Aucune règle de format ne sait faire cette différence. Les données d'entraînement ont été nettoyées dans ce sens, pour que le modèle l'apprenne.
 - **Les règles** reconnaissent ce qui suit un format fixe et vérifiable (IBAN, numéro de carte, adresse IP…). Une expression régulière y est plus fiable qu'un modèle, et ne coûte rien.
 
 En cas de chevauchement, la règle l'emporte, car un format validé est plus sûr qu'une prédiction.
