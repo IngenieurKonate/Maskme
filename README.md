@@ -24,11 +24,11 @@
 
 <br/>
 
-<a href="https://youtu.be/kdPAKauuWBc" title="Voir la présentation de Maskme sur YouTube">
+<a href="https://youtu.be/kdPAKauuWBc" title="Voir la vidéo de présentation de Maskme sur YouTube">
   <img src="docs/assets/maskme_video_miniature.png" width="720" alt="Vidéo de présentation de Maskme" />
 </a>
 
-<sub>▶ <a href="https://youtu.be/kdPAKauuWBc"><b>Voir la présentation</b></a> · 1 min 52</sub>
+<sub>▶ <a href="https://youtu.be/kdPAKauuWBc"><b>Voir la vidéo de présentation</b></a> · 1 min 52</sub>
 
 </div>
 
