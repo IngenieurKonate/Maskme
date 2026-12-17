@@ -6,6 +6,7 @@ Applique les règles de docs/PRD.md, section 12.1. Pour chaque exemple :
 2. retirer les espaces au bord des entités, écarter les positions invalides ;
 3. passer en O les champs à remplir ([adresse], [Name]...) et les rôles pris pour des noms
    (le Prêteur, Salarié...) ;
+   Même chose pour les dates de naissance d'AI4Privacy sans contexte de naissance ;
 4. retirer la civilité du début des NOM (Mme, M., Monsieur...) ;
 5. supprimer les doublons, et garder la plus longue de deux entités qui se chevauchent ;
 6. fusionner les morceaux voisins : NOM séparés par des espaces, ADRESSE séparés par des
@@ -70,6 +71,23 @@ CIVILITE = re.compile(
 
 ARTICLE = re.compile(r"^(?:le|la|les|l'|l’|un|une|des|du|votre|notre|mon|ma|son|sa|leur)\b", re.IGNORECASE)
 
+# AI4Privacy annote DOB des dates quelconques (« une séance de formation le [July 25, 2003] »).
+# On ne garde que celles dont le voisinage parle de naissance. « connaissance » et « ne » exclus.
+CONTEXTE_NAISSANCE = re.compile(
+    r"(?<![a-zà-ÿ])(?:naissance|naquit|anniversaire|né(?:\(e\)|[.·]e|e)?(?:\(s\)|s)?|ddn|dob|birth\w*|born)"
+    r"(?![a-zà-ÿ])",
+    re.IGNORECASE,
+)
+CARACTERES_AVANT, CARACTERES_APRES = 60, 40
+
+
+def a_contexte_de_naissance(text: str, start: int, end: int) -> bool:
+    """Vrai si le texte parle de naissance juste avant ou juste après text[start:end]."""
+    avant = text[max(0, start - CARACTERES_AVANT):start]
+    apres = text[end:end + CARACTERES_APRES]
+    return bool(CONTEXTE_NAISSANCE.search(avant) or CONTEXTE_NAISSANCE.search(apres))
+
+
 ROLES = {
     "salarié", "salariée", "employé", "employée", "employeur", "emprunteur", "emprunteuse",
     "prêteur", "prêteuse", "client", "cliente", "bénéficiaire", "vendeur", "vendeuse",
@@ -107,6 +125,9 @@ def _entites_utiles(example: dict, conversion: dict, stats: Counter) -> list[dic
         valeur = text[start:end]
         if est_champ_a_remplir(valeur, categorie):
             stats["champ_a_remplir"] += 1
+            continue
+        if e["label"] == "DOB" and not a_contexte_de_naissance(text, start, end):
+            stats["naissance_sans_contexte"] += 1
             continue
         if categorie == "NOM":
             if est_role(valeur):

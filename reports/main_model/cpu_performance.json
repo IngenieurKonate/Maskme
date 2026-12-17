@@ -1,0 +1,11 @@
+{
+  "model": "main_model",
+  "machine": "Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz",
+  "latency_mean_ms": 147.8,
+  "latency_p95_ms": 450.29,
+  "throughput_texts_per_s": 6.77,
+  "memory_max_mb": 931.1,
+  "model_size_mb": 440.2,
+  "num_texts": 200,
+  "num_threads": 4
+}

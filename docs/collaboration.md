@@ -34,7 +34,7 @@ Le besoin et le périmètre du projet sont décrits dans [PRD.md](PRD.md). Le co
 | B4 | Convertir les entités (positions en caractères) en étiquettes BIO par token pour l'entraînement | `scripts/data/alignment.py` | `feature/data-preparation` |
 | B5 | Rédiger le jeu de test manuel (environ 100 textes réalistes, au moins 10 entités pour chacune des 13 catégories, y compris les 7 à règles) | `scripts/data/manual_test.py`, `data/splits/test_manuel.jsonl` (Drive) | `feature/data-preparation` |
 | B6 | Notebook de préparation : exécution de B1 à B5, statistiques par catégorie sur les splits | `notebooks/01_data_preparation.ipynb` | `feature/data-preparation` |
-| B7 | Code d'évaluation commun : métriques par entité et performances CPU | `scripts/evaluation/metrics.py`, `scripts/evaluation/cpu_performance.py`, `configs/evaluation.yaml` | `feature/main-model` |
+| B7 | Code d'évaluation commun : métriques par entité et performances CPU | `scripts/evaluation/metrics.py`, `scripts/evaluation/cpu_performance.py`, `scripts/evaluation/figures.py`, `scripts/evaluation/run.py`, `configs/evaluation.yaml` | `feature/main-model` |
 | B8 | Détecteur CamemBERT commun aux deux modèles (passages avec chevauchement, regroupement, fusion) | `src/models/camembert_detector.py` | `feature/main-model` |
 | B9 | Entraînement du modèle principal (fine-tuning complet) | `scripts/models/main_model/train.py`, `configs/main_model.yaml`, `notebooks/03_main_model.ipynb` | `feature/main-model` |
 | B10 | Métriques et performances CPU du modèle principal | `reports/main_model/` | `feature/main-model` |
@@ -47,10 +47,10 @@ Le besoin et le périmètre du projet sont décrits dans [PRD.md](PRD.md). Le co
 | K1 | Service d'anonymisation : masquage numéroté et démasquage (voir [PRD 12.6](PRD.md#126-services-de-lapplication)) | `src/services/anonymisation_service.py` | `feature/app` |
 | K2 | Lecture des fichiers `.txt` et `.pdf` | `src/services/file_reader_service.py` | `feature/app` |
 | K3 | Choix du LLM, service d'envoi des messages, ajout du client dans `requirements.txt` | `src/services/chat_service.py` | `feature/app` |
-| K4 | Détecteur à règles `RulesDetector` (7 catégories, voir [PRD 12.4](PRD.md#124-interface-de-détection)), puis page Masquage et page Chat, d'abord avec ce seul détecteur | `src/models/rules_detector.py`, `src/app/app.py`, `src/app/pages/` | `feature/app` |
+| K4 | Détecteur à règles `RulesDetector` (7 catégories + 2 : mots de passe et e-mails, voir [PRD 12.4](PRD.md#124-interface-de-détection)), puis page Masquage et page Chat, d'abord avec ce seul détecteur | `src/models/rules_detector.py`, `src/app/app.py`, `src/app/pages/` | `feature/app` |
 | K5 | Entraînement de la baseline (encodeur gelé, tête entraînée) | `scripts/models/baseline_model/train.py`, `configs/baseline_model.yaml`, `notebooks/02_baseline_model.ipynb` | `feature/baseline_model` |
 | K6 | Métriques et performances CPU de la baseline | `reports/baseline_model/` | `feature/baseline_model` |
-| K7 | Détecteur combiné `CombinedDetector` (modèle + règles, la règle l'emporte en cas de chevauchement), branché dans l'application. Évaluation des règles sur le test manuel | `src/models/combined_detector.py`, `src/app/`, `reports/comparaison/metrics_rules_test_manuel.json` | `feature/app` |
+| K7 | Détecteur combiné `CombinedDetector` (modèle + règles, la règle l'emporte en cas de chevauchement), branché dans l'application. Évaluation des règles sur le test manuel et de nouveaux exemples | `src/models/combined_detector.py`, `src/app/`, `reports/comparaison/metrics_rules_test_manuel.json` | `feature/app` |
 | K8 | Tests unitaires de ses modules | `tests/test_anonymisation_service.py`, `tests/test_file_reader_service.py`, `tests/test_chat_service.py`, `tests/test_baseline_model.py`, `tests/test_rules_detector.py`, `tests/test_combined_detector.py` | branche concernée |
 
 ### 2.3 Tâches communes
@@ -92,10 +92,14 @@ Tous                                                          [ C1, C3     ]
 |---|---|
 | B0 à B6 : données | **Terminé.** Splits sur le Drive : `train.jsonl` (53 107 textes), `validation.jsonl` (6 639), `test.jsonl` (6 638), `test_manuel.jsonl` (105) |
 | B4 : alignement BIO | **Terminé** : `scripts/data/alignment.py`, utilisable pour l'entraînement |
-| M1 | Dès la fusion de `feature/data-preparation` dans `main` |
-| B7 à B11, K1 à K8, C1 à C3 | À faire |
+| M1 | **Atteint** |
+| B7, B8 : évaluation et détecteur CamemBERT | **Terminé** |
+| M2 | **Atteint** |
+| B9, B10 : modèle principal | **Terminé** : F1 de 0,971 sur le test et de 0,866 sur le test manuel, rapports dans `reports/main_model/` |
+| B11 : tests de Bachirou | **Terminé** |
+| K1 à K8, C1 à C3 | À faire |
 
-**Pour démarrer la baseline (K5)**, après M1 :
+**Pour démarrer la baseline (K5)** :
 
 ```python
 from scripts.data.alignment import encode_examples
@@ -310,3 +314,27 @@ Chaque fichier a un responsable. On ne modifie que ses propres fichiers. Pour un
 | `.env.example`, `.gitignore`, `scripts/sync_reports.py` | |
 
 Le fichier `.env` est personnel : chacun a le sien, et il n'est jamais versionné.
+
+---
+
+## Note du 17/12/2026
+
+**Détecteur à règles**
+
+- Ajouter les **mots de passe** (mots-clés : « mot de passe », « mdp », « password »).
+- Ajouter les **adresses e-mail**.
+- Raison : le modèle manque la plupart des mots de passe réalistes et quelques e-mails.
+- Total détecté par des règles : **7 catégories + 2, soit 9** : `IBAN`, `CARTE_BANCAIRE`, `IP`, `CLE_API`, `CRYPTO`, `PIN`, `PASSEPORT`, + `MOT_DE_PASSE` et `EMAIL`. Le modèle continue aussi à détecter ces deux dernières.
+- Écrire de nouveaux exemples de test pour ces deux règles.
+
+**Baseline**
+
+- Garder `max_length` 512, `stride` 128 et `seed` 42.
+- S'inspirer de `scripts/models/main_model/train.py` pour l'entraînement, en gelant l'encodeur.
+- Évaluer avec `python -m scripts.evaluation.run baseline`.
+- Utiliser `scripts/evaluation/figures.py` pour avoir les mêmes graphiques.
+
+**Évaluation**
+
+- Nouvelle métrique : le **rappel de masquage** (part des données personnelles vraiment masquées).
+- Scores ajoutés par source (AI4Privacy et Gretel).
