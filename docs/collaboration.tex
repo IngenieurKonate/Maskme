@@ -241,6 +241,7 @@ catégorie sur les splits &
 B7 & Code d'évaluation commun : métriques par entité et performances CPU
 & \texttt{scripts/\allowbreak{}evaluation/\allowbreak{}metrics.\allowbreak{}py},
 \texttt{scripts/\allowbreak{}evaluation/\allowbreak{}cpu\_\allowbreak{}performance.\allowbreak{}py},
+\texttt{scripts/\allowbreak{}evaluation/\allowbreak{}figures.\allowbreak{}py}, \texttt{scripts/\allowbreak{}evaluation/\allowbreak{}run.\allowbreak{}py},
 \texttt{configs/\allowbreak{}evaluation.\allowbreak{}yaml} & \texttt{feature/\allowbreak{}main-\allowbreak{}model} \\
 B8 & Détecteur CamemBERT commun aux deux modèles (passages avec
 chevauchement, regroupement, fusion) &
@@ -287,7 +288,8 @@ K2 & Lecture des fichiers \texttt{.\allowbreak{}txt} et \texttt{.\allowbreak{}pd
 K3 & Choix du LLM, service d'envoi des messages, ajout du client dans
 \texttt{requirements.\allowbreak{}txt} & \texttt{src/\allowbreak{}services/\allowbreak{}chat\_\allowbreak{}service.\allowbreak{}py} &
 \texttt{feature/\allowbreak{}app} \\
-K4 & Détecteur à règles \texttt{RulesDetector} (7 catégories, voir
+K4 & Détecteur à règles \texttt{RulesDetector} (7 catégories + 2 :
+mots de passe et e-mails, voir
 PRD 12.4), puis page Masquage et page Chat, d'abord avec ce seul
 détecteur &
 \texttt{src/\allowbreak{}models/\allowbreak{}rules\_\allowbreak{}detector.\allowbreak{}py},
@@ -302,7 +304,7 @@ K6 & Métriques et performances CPU de la baseline &
 \texttt{reports/\allowbreak{}baseline\_\allowbreak{}model/\allowbreak{}} & \texttt{feature/\allowbreak{}baseline\_\allowbreak{}model} \\
 K7 & Détecteur combiné \texttt{CombinedDetector} (modèle + règles, la
 règle l'emporte en cas de chevauchement), branché dans l'application.
-Évaluation des règles sur le test manuel &
+Évaluation des règles sur le test manuel et de nouveaux exemples &
 \texttt{src/\allowbreak{}models/\allowbreak{}combined\_\allowbreak{}detector.\allowbreak{}py}, \texttt{src/\allowbreak{}app/\allowbreak{}},
 \texttt{reports/\allowbreak{}comparaison/\allowbreak{}metrics\_\allowbreak{}rules\_\allowbreak{}test\_\allowbreak{}manuel.\allowbreak{}json} & \texttt{feature/\allowbreak{}app} \\
 K8 & Tests unitaires de ses modules &
@@ -411,11 +413,16 @@ B0 à B6 : données & \textbf{Terminé.} Splits sur le Drive :
 \texttt{test.\allowbreak{}jsonl} (6 638), \texttt{test\_\allowbreak{}manuel.\allowbreak{}jsonl} (105) \\
 B4 : alignement BIO & \textbf{Terminé} :
 \texttt{scripts/\allowbreak{}data/\allowbreak{}alignment.\allowbreak{}py}, utilisable pour l'entraînement \\
-M1 & Dès la fusion de \texttt{feature/\allowbreak{}data-\allowbreak{}preparation} dans \texttt{main} \\
-B7 à B11, K1 à K8, C1 à C3 & À faire \\
+M1 & \textbf{Atteint} \\
+B7, B8 : évaluation et détecteur CamemBERT & \textbf{Terminé} \\
+M2 & \textbf{Atteint} \\
+B9, B10 : modèle principal & \textbf{Terminé} : F1 de 0,971 sur le test et
+de 0,866 sur le test manuel, rapports dans \texttt{reports/\allowbreak{}main\_\allowbreak{}model/\allowbreak{}} \\
+B11 : tests de Bachirou & \textbf{Terminé} \\
+K1 à K8, C1 à C3 & À faire \\
 \end{longtable}
 
-\textbf{Pour démarrer la baseline (K5)}, après M1 :
+\textbf{Pour démarrer la baseline (K5)} :
 
 \begin{verbatim}
 from scripts.data.alignment import encode_examples
@@ -803,9 +810,12 @@ jamais versionné.
 \item
   Ajouter les \textbf{adresses e-mail}.
 \item
-  Total détecté par des règles : \textbf{9 catégories} au lieu de 7, soit
-  \texttt{IBAN}, \texttt{CARTE\_\allowbreak{}BANCAIRE}, \texttt{IP}, \texttt{CLE\_\allowbreak{}API}, \texttt{CRYPTO}, \texttt{PIN}, \texttt{PASSEPORT}, \texttt{MOT\_\allowbreak{}DE\_\allowbreak{}PASSE} et \texttt{EMAIL}.
-  Le modèle continue aussi à détecter \texttt{MOT\_\allowbreak{}DE\_\allowbreak{}PASSE} et \texttt{EMAIL} : les règles le complètent.
+  Raison : le modèle manque la plupart des mots de passe réalistes et quelques e-mails.
+\item
+  Total détecté par des règles : \textbf{7 catégories + 2, soit 9} :
+  \texttt{IBAN}, \texttt{CARTE\_\allowbreak{}BANCAIRE}, \texttt{IP}, \texttt{CLE\_\allowbreak{}API}, \texttt{CRYPTO}, \texttt{PIN}, \texttt{PASSEPORT},
+  + \texttt{MOT\_\allowbreak{}DE\_\allowbreak{}PASSE} et \texttt{EMAIL}. Le modèle continue aussi à détecter ces deux
+  dernières.
 \item
   Écrire de nouveaux exemples de test pour ces deux règles.
 \end{itemize}

@@ -12,7 +12,8 @@ Sortie  : Je soussigné Monsieur [NOM_1], né le [DATE_NAISSANCE_1].
 **Catégories détectées** :
 
 - par le modèle : `NOM`, `EMAIL`, `TELEPHONE`, `ADRESSE`, `DATE_NAISSANCE`, `MOT_DE_PASSE` ;
-- par des règles : `IBAN`, `CARTE_BANCAIRE`, `IP`, `CLE_API`, `CRYPTO`, `PIN`, `PASSEPORT`.
+- par des règles : `IBAN`, `CARTE_BANCAIRE`, `IP`, `CLE_API`, `CRYPTO`, `PIN`, `PASSEPORT` ;
+- **+ 2** renforcées par des règles : `MOT_DE_PASSE` et `EMAIL`, car le modèle manque la plupart des mots de passe réalistes et quelques e-mails.
 
 ---
 
