@@ -22,6 +22,14 @@
 ![Streamlit](https://img.shields.io/badge/Streamlit-0C0D12?style=for-the-badge&logo=streamlit&logoColor=F2F1EC)
 ![Google Colab](https://img.shields.io/badge/Colab-GPU-0C0D12?style=for-the-badge&logo=googlecolab&logoColor=F2F1EC)
 
+<br/>
+
+<a href="https://youtu.be/kdPAKauuWBc" title="Voir la présentation de Maskme sur YouTube">
+  <img src="docs/assets/maskme_video_miniature.png" width="720" alt="Vidéo de présentation de Maskme" />
+</a>
+
+<sub>▶ <a href="https://youtu.be/kdPAKauuWBc"><b>Voir la présentation</b></a> · 1 min 52</sub>
+
 </div>
 
 ---
