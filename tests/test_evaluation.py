@@ -2,13 +2,26 @@
 
 import json
 
+import matplotlib
+import matplotlib.pyplot as plt
 import pytest
 import torch
 
 from scripts.evaluation.cpu_performance import measure_cpu_performance
+from scripts.evaluation.figures import (
+    OUBLIEE,
+    RIEN,
+    confusion_counts,
+    plot_confusion,
+    plot_f1_per_category,
+    plot_training,
+    save_figure,
+)
 from scripts.evaluation.metrics import evaluate_detector, save_json
 from src.models.detector import Detector, Entity
 from src.models.labels import CATEGORIES
+
+matplotlib.use("Agg")  # pas de fenêtre pendant les tests
 
 
 class FauxDetecteur(Detector):
@@ -95,3 +108,30 @@ def test_performance_cpu():
     assert torch.get_num_threads() == threads  # réglage d'origine rétabli
     with pytest.raises(ValueError):
         measure_cpu_performance(detecteur, [])
+
+
+def test_confusion_counts():
+    texte = "Awa Koné, 75011 Paris, a@b.fr, lundi"
+    annote = exemple(texte, (0, 8, "NOM"), (10, 21, "ADRESSE"), (23, 29, "EMAIL"))
+    # Nom trouvé avec une limite fausse, adresse prise pour un nom, e-mail oublié, « lundi » en trop
+    detecteur = FauxDetecteur({texte: [(0, 3, "NOM"), (10, 21, "NOM"), (31, 36, "DATE_NAISSANCE")]})
+    compte = confusion_counts(detecteur, [annote])
+    assert compte.loc["NOM", "NOM"] == 1
+    assert compte.loc["ADRESSE", "NOM"] == 1
+    assert compte.loc["EMAIL", OUBLIEE] == 1
+    assert compte.loc[RIEN, "DATE_NAISSANCE"] == 1
+    assert compte.to_numpy().sum() == 4
+
+
+def test_figures_enregistrees(tmp_path):
+    historique = {
+        "validation": [{"epoch": e, "eval_loss": 0.1 / e, "eval_precision": 0.9, "eval_recall": 0.8,
+                        "eval_f1": 0.85, "eval_f1_NOM": 0.9} for e in (1.0, 2.0)],
+        "loss": [{"epoch": 0.5, "loss": 1.0}, {"epoch": 2.0, "loss": 0.1}],
+    }
+    compte = confusion_counts(FauxDetecteur({}), [exemple("Awa", (0, 3, "NOM"))])
+    for nom, figure in [("a", plot_training(historique)), ("b", plot_f1_per_category(historique)),
+                        ("c", plot_confusion(compte))]:
+        save_figure(figure, tmp_path / "figures" / f"{nom}.png")
+        assert (tmp_path / "figures" / f"{nom}.png").stat().st_size > 0
+        plt.close(figure)
