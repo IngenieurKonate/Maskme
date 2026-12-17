@@ -63,6 +63,8 @@ Le texte original ne quitte jamais l'ordinateur. Seule la version masquée est e
 | `PIN` | code PIN : 4821 | 4 à 6 chiffres **précédés d'un mot-clé** (« code PIN », « code confidentiel ») |
 | `PASSEPORT` | n° de passeport : 18AB12345 | Numéro **précédé d'un mot-clé** (« passeport ») |
 
+**+ 2 catégories du modèle renforcées par des règles** : `MOT_DE_PASSE` (mots-clés « mot de passe », « mdp », « password ») et `EMAIL` (format), car le modèle manque la plupart des mots de passe réalistes et quelques e-mails. Les règles couvrent donc 7 + 2 = 9 catégories. Le total de l'application reste de 13.
+
 - Entrée : texte collé, fichier `.txt` ou fichier `.pdf` (PDF avec texte sélectionnable).
 - Exécution du modèle en local, sur CPU.
 - Application web Streamlit avec deux pages : **Masquage** et **Chat**.
@@ -78,7 +80,7 @@ Le texte original ne quitte jamais l'ordinateur. Seule la version masquée est e
 
 | ID | Exigence |
 |---|---|
-| F1 | Détecter les entités des 13 catégories (6 par le modèle, 7 par les règles) et renvoyer leurs positions exactes dans le texte original. |
+| F1 | Détecter les entités des 13 catégories (6 par le modèle, 7 + 2 par les règles) et renvoyer leurs positions exactes dans le texte original. |
 | F2 | Remplacer chaque entité par une étiquette numérotée : `[NOM_1]`, `[NOM_2]`, `[EMAIL_1]`... Une même valeur garde le même numéro dans tout le texte. |
 | F3 | Conserver localement la table de correspondance étiquette ↔ valeur originale. |
 | F4 | Traiter les textes longs avec un découpage en passages qui se chevauchent, sans perte ni doublon d'entités. |
@@ -108,7 +110,8 @@ Le texte original ne quitte jamais l'ordinateur. Seule la version masquée est e
               ▼                                     ▼
 Tokenizer CamemBERT (positions conservées,   Détecteur à règles
 passages de 512 tokens avec chevauchement)   (IBAN, CARTE_BANCAIRE, IP,
-              │                               CLE_API, CRYPTO, PIN, PASSEPORT)
+              │                               CLE_API, CRYPTO, PIN, PASSEPORT,
+              │                               + MOT_DE_PASSE, EMAIL)
               ▼                                     │
 Encodeur CamemBERT + tête de classification         │
 (étiquettes BIO par token)                          │
@@ -153,7 +156,7 @@ Les deux datasets sont gardés et mélangés. AI4Privacy apporte le volume. Gret
 
 Les étiquettes des deux datasets sont ramenées aux 6 catégories du modèle. Les autres types de données deviennent `O` (aucune entité). La table de correspondance est détaillée dans la [section 12.1](#121-étiquettes).
 
-Un petit **jeu de test manuel** de textes réalistes (noms africains et français, formats de téléphone variés) complète l'évaluation, car les deux datasets sont synthétiques. Il contient aussi des exemples des 7 catégories à règles, avec de vrais formats : c'est là que les règles sont évaluées.
+Un petit **jeu de test manuel** de textes réalistes (noms africains et français, formats de téléphone variés) complète l'évaluation, car les deux datasets sont synthétiques. Il contient aussi des exemples des 7 catégories à règles, avec de vrais formats : c'est là que les règles sont évaluées. Les 2 règles ajoutées (`MOT_DE_PASSE`, `EMAIL`) le seront sur de nouveaux exemples, car ceux du test manuel ont servi à repérer le problème.
 
 ### 7.4 Environnement
 
@@ -167,7 +170,8 @@ Un petit **jeu de test manuel** de textes réalistes (noms africains et françai
 | Critère | Mesure |
 |---|---|
 | Qualité de détection | Précision, rappel et F1 par entité (correspondance exacte), globaux, par catégorie et par source (AI4Privacy, Gretel), sur le split de test et le test manuel |
-| Qualité des règles | Précision, rappel et F1 par catégorie à règles, sur le test manuel |
+| Qualité des règles | Précision, rappel et F1 par catégorie à règles (7 + 2), sur le test manuel et de nouveaux exemples |
+| Protection réelle | Rappel de masquage : part des caractères personnels réellement masqués, même si la limite ou la catégorie est fausse |
 | Apport du fine-tuning | F1 et rappel du modèle principal supérieurs à ceux de la baseline |
 | Rappel du modèle principal | Objectif : au moins 0,90 en global sur le split de test |
 | Performance CPU | Latence moyenne et p95, débit, mémoire et taille du modèle, mesurés sur la même machine pour les deux modèles |
@@ -193,15 +197,20 @@ Un petit **jeu de test manuel** de textes réalistes (noms africains et françai
 - Datasets bruts téléchargés sur le Drive (`data/raw/`, parties françaises).
 - Exploration des données terminée (`notebooks/00_data_exploration.ipynb`) : catégories, conversion des étiquettes et règles fixées.
 - Préparation des données terminée (`notebooks/01_data_preparation.ipynb`) : `data/clean/` et `data/splits/` écrits sur le Drive (train 53 107, validation 6 639, test 6 638 textes, test manuel 105 textes).
+- Correction des dates de naissance d'AI4Privacy sans contexte (section 12.1), splits réécrits.
+- Modèle principal entraîné et évalué (`notebooks/03_main_model.ipynb`) : F1 de 0,971 sur le test et de 0,866 sur le test manuel.
 - Structure du dépôt en place : `src/`, `scripts/`, `notebooks/`, `configs/`, `tests/`, `reports/`.
 - Drive partagé organisé : `data/raw`, `data/clean`, `data/splits`, `models/pretrained/camembert-base`, `models/baseline`, `models/main_model`, `reports/baseline_model`, `reports/comparaison`, `reports/figures`, `reports/main_model`.
 - Méthode de travail VS Code + Colab + Drive + GitHub définie.
 
 ### En place dans le code
 
-- `src/models/labels.py` : les 6 catégories du modèle, les 7 catégories à règles et les étiquettes BIO.
+- `src/models/labels.py` : les 6 catégories du modèle, les 7 catégories propres aux règles et les étiquettes BIO.
 - `src/models/detector.py` : l'interface commune `Detector.detect(text)` et la classe `Entity`.
 - `src/config.py` : accès aux dossiers du Drive via `RACINE_DRIVE`.
+- `src/models/camembert_detector.py` : détecteur commun aux deux modèles.
+- `scripts/evaluation/` : métriques, performances CPU, graphiques et évaluation complète (`run.py`).
+- `scripts/models/main_model/train.py` et `configs/main_model.yaml` : entraînement du modèle principal.
 - `scripts/data/` : chargement, nettoyage, découpage, test manuel et alignement BIO (`encode_example`, `encode_examples`), testés par `tests/test_data.py`.
 - Notebooks `00` à `04` avec la cellule de configuration local / Colab.
 - Squelette de l'application Streamlit (`src/app/`).
@@ -217,6 +226,7 @@ Le détail des tâches, des responsables et du planning se trouve dans [collabor
 |---|---|---|
 | Données synthétiques éloignées des vrais documents | Mauvaise détection en conditions réelles | Jeu de test manuel réaliste |
 | Confusion entre date de naissance et autres dates | Faux positifs ou oublis sur `DATE_NAISSANCE` | Garder les autres dates en `O` pour apprendre la distinction par le contexte |
+| Mots de passe réalistes et e-mails manqués par le modèle | Fuite de données | 2 règles ajoutées : `MOT_DE_PASSE` et `EMAIL` |
 | Lenteur sur CPU | Application peu utilisable | Mesure de latence, découpage en passages, réglage du nombre de threads |
 | Quotas Colab (GPU limité) | Entraînement interrompu | Sauvegarde de checkpoints sur le Drive, entraînements courts |
 | Valeurs des datasets peu réalistes (cartes bancaires et adresses crypto fausses, âges et dates en anglais) | Règles mal évaluées sur les datasets | Règles évaluées sur le test manuel, avec de vrais formats |
@@ -243,7 +253,7 @@ LABELS = ["O", "B-NOM", "I-NOM", "B-EMAIL", "I-EMAIL", ...]   # 13 étiquettes B
 LABEL2ID, ID2LABEL                                            # correspondances étiquette <-> indice
 ```
 
-Les deux modèles utilisent **exactement** ces listes, dans cet ordre. Les catégories à règles ne font pas partie des étiquettes BIO : le modèle ne les apprend pas.
+Les deux modèles utilisent **exactement** ces listes, dans cet ordre. Les catégories de `RULE_CATEGORIES` ne font pas partie des étiquettes BIO : le modèle ne les apprend pas. `MOT_DE_PASSE` et `EMAIL` restent dans `CATEGORIES`, même si des règles les détectent aussi : ces listes ne changent pas.
 
 **Conversion des datasets sources** (fixée dans `notebooks/00_data_exploration.ipynb`) :
 
@@ -253,7 +263,7 @@ Les deux modèles utilisent **exactement** ces listes, dans cet ordre. Les caté
 | `EMAIL` | `EMAIL` | `email` |
 | `TELEPHONE` | `PHONENUMBER` | `phone_number` |
 | `ADRESSE` | `STREET`, `BUILDINGNUMBER`, `SECONDARYADDRESS`, `ZIPCODE`, `CITY`, `STATE`, `COUNTY` | `street_address`, `address` |
-| `DATE_NAISSANCE` | `DOB` | `date_of_birth` |
+| `DATE_NAISSANCE` | `DOB`, si le texte parle de naissance à côté | `date_of_birth` |
 | `MOT_DE_PASSE` | `PASSWORD` | `password` |
 | `O` | toutes les autres étiquettes, y compris `DATE`, `IBAN`, `CREDITCARDNUMBER`, `IP`... | toutes les autres étiquettes, y compris `date`, `iban`, `api_key`... |
 
@@ -266,6 +276,7 @@ Les étiquettes des catégories à règles (IBAN, cartes, IP...) deviennent `O` 
   - `ADRESSE` : fusionnés s'ils sont séparés par des espaces **ou une virgule** (`12 rue des Lilas` + `75011` + `Paris` donnent une seule `ADRESSE`).
   - Les autres catégories ne sont jamais fusionnées : deux e-mails voisins restent deux `EMAIL`.
 - Une ville, une région ou un département isolé (pas collé à d'autres éléments d'adresse) devient `O` : ce n'est pas une adresse.
+- Une étiquette `DOB` d'AI4Privacy n'est gardée que si le texte parle de naissance à proximité (« né le », « date de naissance »...), sinon elle devient `O` : 3 sur 4 portaient sur des dates quelconques. Gretel n'est pas concerné.
 - Les dates qui ne sont pas des dates de naissance restent `O` : le modèle doit apprendre la différence grâce au contexte.
 - Champs à remplir et rôles (surtout dans Gretel) : `[adresse]`, `[date de naissance]`, `ID_Utilisateur`, ou un « nom » qui est un rôle (`le Prêteur`, `Salarié`, `l'Emprunteur`) deviennent `O`. Un mot de passe n'est un champ à remplir que s'il est entièrement entre crochets : il peut contenir `_` ou `<`.
 - La civilité est retirée du début des `NOM` (`M.`, `Mme`, `Monsieur`, `Madame`, `Dr`...) : elle reste dans le texte mais hors de l'entité, comme dans AI4Privacy (`PREFIX` devient `O`).
@@ -357,7 +368,8 @@ Elle charge n'importe lequel des deux modèles et s'exécute sur CPU. Elle prend
 - le découpage en passages de 512 tokens avec un chevauchement de 128 ;
 - le regroupement des tokens `B-` / `I-` en entités, avec leurs positions grâce aux offsets du tokenizer ;
 - l'extension de chaque entité aux limites du mot ;
-- la fusion des entités en double venant des passages qui se chevauchent ;
+- le retrait de la ponctuation au bord des entités ;
+- la réunion des passages : chaque token garde la prédiction du passage où il est le plus loin du bord, donc aucune entité n'est en double ;
 - un `score` égal à la probabilité moyenne des tokens de l'entité.
 
 **Détecteur à règles** (`src/models/rules_detector.py`, K4) :
@@ -368,6 +380,7 @@ entities = detector.detect("Mon IBAN est FR76 3000 6000 0112 3456 7890 189.")
 ```
 
 - Une règle par catégorie de `RULE_CATEGORIES`, avec les contrôles de la section 4 (Luhn, modulo 97, mot-clé pour `PIN` et `PASSEPORT`).
+- **+ 2 règles** pour `MOT_DE_PASSE` (mot-clé) et `EMAIL` (format), car le modèle manque la plupart des mots de passe réalistes et quelques e-mails. Leurs entités portent les mêmes labels que celles du modèle.
 - `score` vaut toujours 1.0.
 
 **Détecteur combiné** (`src/models/combined_detector.py`, K4), utilisé par l'application :
@@ -386,9 +399,14 @@ L'application et l'évaluation n'utilisent **que** `detect()`. Elles ne dépende
 **Métriques** (`scripts/evaluation/metrics.py`) :
 
 ```python
-def evaluate_detector(detector: Detector, examples: list[dict]) -> dict:
-    """Précision, rappel et F1 par entité, globaux et par catégorie."""
+def evaluate_detector(detector: Detector, examples: list[dict],
+                      categories: Iterable[str] | None = None, progress: bool = False) -> dict:
+    """Précision, rappel, F1 et rappel de masquage, globaux, par catégorie et par source."""
 ```
+
+`categories` limite l'évaluation à ce que le détecteur doit trouver : `CATEGORIES` pour un modèle seul, `[*RULE_CATEGORIES, "MOT_DE_PASSE", "EMAIL"]` pour les règles seules.
+
+Le **rappel de masquage** (`masking_recall`) est la part des caractères personnels réellement masqués, quelle que soit la catégorie trouvée.
 
 Une entité est correcte si `start`, `end` et `label` correspondent exactement à l'annotation. Les scores sont aussi calculés par source (champ `source`) pour comparer phrases courtes (AI4Privacy) et documents longs (Gretel). Les règles sont évaluées avec la même fonction sur le test manuel (`RulesDetector`). Résultat sauvegardé en JSON :
 
@@ -396,27 +414,33 @@ Une entité est correcte si `start`, `end` et `label` correspondent exactement �
 {
   "model": "main_model",
   "split": "test",
-  "global": {"precision": 0.0, "recall": 0.0, "f1": 0.0},
-  "per_category": {
-    "NOM": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "support": 0}
-  }
+  "global": {"precision": 0.0, "recall": 0.0, "f1": 0.0, "masking_recall": 0.0, "support": 0},
+  "per_category": {"NOM": {"...": "mêmes champs"}},
+  "per_source": {"gretel": {"...": "mêmes champs"}}
 }
 ```
 
 **Performances CPU** (`scripts/evaluation/cpu_performance.py`) :
 
 ```python
-def measure_cpu_performance(detector: Detector, texts: list[str]) -> dict:
+def measure_cpu_performance(detector: Detector, texts: list[str], warmup: int = 0,
+                            num_threads: int | None = None) -> dict:
     """Latence moyenne et p95 (ms), débit (textes/s), mémoire max (Mo), taille du modèle (Mo)."""
 ```
 
 Les paramètres de mesure (nombre de textes, échauffement, nombre de threads) sont dans `configs/evaluation.yaml`.
 
+**Évaluation complète d'un modèle** (métriques, performances CPU et matrices de confusion) :
+
+```powershell
+python -m scripts.evaluation.run main_model   # ou baseline
+```
+
 **Fichiers produits** (versionnés sur GitHub) :
 
 ```
 reports/baseline_model/   metrics_test.json, metrics_test_manuel.json, cpu_performance.json
-reports/main_model/       metrics_test.json, metrics_test_manuel.json, cpu_performance.json
+reports/main_model/       metrics_test.json, metrics_test_manuel.json, cpu_performance.json, training_history.json
 reports/comparaison/      tableaux de comparaison, metrics_rules_test_manuel.json (règles seules)
 reports/figures/          graphiques (PNG)
 ```

@@ -12,7 +12,8 @@ Sortie  : Je soussigné Monsieur [NOM_1], né le [DATE_NAISSANCE_1].
 **Catégories détectées** :
 
 - par le modèle : `NOM`, `EMAIL`, `TELEPHONE`, `ADRESSE`, `DATE_NAISSANCE`, `MOT_DE_PASSE` ;
-- par des règles : `IBAN`, `CARTE_BANCAIRE`, `IP`, `CLE_API`, `CRYPTO`, `PIN`, `PASSEPORT`.
+- par des règles : `IBAN`, `CARTE_BANCAIRE`, `IP`, `CLE_API`, `CRYPTO`, `PIN`, `PASSEPORT` ;
+- **+ 2** renforcées par des règles : `MOT_DE_PASSE` et `EMAIL`, car le modèle manque la plupart des mots de passe réalistes et quelques e-mails.
 
 ---
 
@@ -61,7 +62,7 @@ Maskme/
 ├── reports/                    # métriques (JSON) et figures (PNG)
 ├── scripts/
 │   ├── data/                   # chargement, nettoyage, découpage, test manuel, alignement BIO
-│   ├── evaluation/             # métriques et performances CPU communes
+│   ├── evaluation/             # métriques, performances CPU et graphiques communs
 │   ├── models/                 # entraînement de la baseline et du modèle principal
 │   └── sync_reports.py         # copie des rapports du Drive vers reports/
 ├── src/
@@ -119,6 +120,12 @@ streamlit run src/app/app.py
 pytest
 ```
 
+**Évaluer un modèle entraîné** (scores, vitesse et matrices de confusion, écrits sur le Drive) :
+
+```powershell
+python -m scripts.evaluation.run main_model   # ou baseline
+```
+
 **Entraîner un modèle** : ouvrir `notebooks/02_baseline_model.ipynb` ou `notebooks/03_main_model.ipynb` dans VS Code avec un kernel Colab GPU. La procédure est détaillée dans [docs/collaboration.md](docs/collaboration.md#35-google-colab--entraîner-sur-gpu).
 
 ---
@@ -134,9 +141,24 @@ pytest
 | Alignement BIO pour l'entraînement | ✅ En place (`scripts/data/alignment.py`) |
 | Détecteur à règles et détecteur combiné | ⏳ À faire |
 | Modèle baseline | ⏳ À faire |
-| Modèle principal | ⏳ À faire |
-| Évaluation et comparaison | ⏳ À faire |
+| Détecteur CamemBERT | ✅ En place (`src/models/camembert_detector.py`) |
+| Code d'évaluation | ✅ En place (`scripts/evaluation/`) |
+| Modèle principal | ✅ Entraîné et évalué (`notebooks/03_main_model.ipynb`) |
+| Comparaison des deux modèles | ⏳ À faire |
 | Application Streamlit | 🔧 Squelette en place |
+
+### Résultats du modèle principal
+
+| | Test (6 638 textes) | Test manuel (105 textes réalistes) |
+|---|---|---|
+| Précision | 0,963 | 0,849 |
+| Rappel | 0,980 | 0,884 |
+| F1 | **0,971** | **0,866** |
+| Rappel de masquage (part des caractères personnels masqués) | 0,989 | 0,923 |
+
+Vitesse sur CPU (Intel Core i5-8265U) : 148 ms par texte en moyenne, 1,6 s pour une page d'environ 500 mots.
+
+Limite connue : le modèle manque la plupart des mots de passe choisis par un humain (`Abidjan2024!`), car ceux des données d'entraînement sont des suites aléatoires. Détail des scores dans [reports/main_model/](reports/main_model/).
 
 Le planning et la répartition des tâches sont dans [docs/collaboration.md](docs/collaboration.md#2-répartition-des-tâches).
 

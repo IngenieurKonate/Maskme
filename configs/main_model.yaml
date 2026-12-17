@@ -1,0 +1,16 @@
+# Modèle principal : fine-tuning complet de CamemBERT (scripts/models/main_model/train.py)
+
+model_name: almanach/camembert-base
+
+# Découpage des textes : mêmes valeurs dans configs/baseline_model.yaml
+max_length: 512        # taille maximale d'un passage, en tokens
+stride: 128            # chevauchement entre deux passages, en tokens
+
+# Entraînement
+learning_rate: 3.0e-5  # écrire 3.0e-5 et non 3e-5, que YAML lirait comme du texte
+batch_size: 16
+epochs: 3
+weight_decay: 0.01
+warmup_ratio: 0.1      # part des corrections pendant laquelle le taux d'apprentissage monte
+
+seed: 42               # même valeur dans configs/baseline_model.yaml
