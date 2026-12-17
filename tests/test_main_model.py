@@ -67,10 +67,15 @@ def test_entrainement_produit_un_modele_utilisable(entrainement):
     CamembertDetector(racine / "sortie" / "final").detect("Bonjour Awa.")  # se recharge sans erreur
 
 
-def test_reprise_et_refus_d_une_autre_config(entrainement):
-    racine, config, _ = entrainement
+def test_reprise_et_refus_d_une_autre_config_ou_d_autres_donnees(entrainement):
+    racine, config, bilan = entrainement
     assert train(config, racine / "splits", racine / "sortie")["resumed"]
     with pytest.raises(ValueError, match="autre configuration"):
         train({**config, "learning_rate": 1e-3}, racine / "splits", racine / "sortie")
     trace = racine / "sortie" / "checkpoints" / "config.yaml"
-    assert yaml.safe_load(trace.read_text(encoding="utf-8")) == config  # trace d'origine gardée
+    assert yaml.safe_load(trace.read_text(encoding="utf-8")) == bilan["config"]  # trace d'origine gardée
+
+    train_jsonl = racine / "splits" / "train.jsonl"
+    train_jsonl.write_text(train_jsonl.read_text(encoding="utf-8").replace("NOM", "EMAIL"), encoding="utf-8")
+    with pytest.raises(ValueError, match="autres données"):
+        train(config, racine / "splits", racine / "sortie")

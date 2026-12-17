@@ -9,6 +9,7 @@ Lancé depuis notebooks/03_main_model.ipynb sur Colab (GPU), ou en ligne de comm
 """
 
 import argparse
+import hashlib
 import math
 import tempfile
 from pathlib import Path
@@ -107,12 +108,21 @@ def make_training_arguments(config: dict, checkpoints_dir: Path, nb_passages: in
     )
 
 
+def data_fingerprint(splits_dir: Path) -> str:
+    """Empreinte des données d'entraînement : elle change si un seul caractère change."""
+    empreinte = hashlib.sha256()
+    for nom in ("train", "validation"):
+        empreinte.update((Path(splits_dir) / f"{nom}.jsonl").read_bytes())
+    return empreinte.hexdigest()[:12]
+
+
 def check_same_config(config: dict, checkpoints_dir: Path) -> None:
-    """Refuse de reprendre des checkpoints créés avec d'autres réglages."""
+    """Refuse de reprendre des checkpoints créés avec d'autres réglages ou d'autres données."""
     trace = checkpoints_dir / "config.yaml"
     if trace.is_file() and load_config(trace) != config:
         raise ValueError(
-            f"Les checkpoints de {checkpoints_dir} viennent d'une autre configuration. "
+            f"Les checkpoints de {checkpoints_dir} viennent d'une autre configuration "
+            "ou d'autres données. "
             "Supprimer ce dossier (ou le renommer) avant de relancer l'entraînement."
         )
     checkpoints_dir.mkdir(parents=True, exist_ok=True)
@@ -127,7 +137,9 @@ def train(config: dict, splits_dir: Path, output_dir: Path, limit: int | None = 
     """
     output_dir = Path(output_dir)
     checkpoints_dir = output_dir / "checkpoints"
-    config = {**config, **({"limit": limit} if limit else {})}
+    config = {**config, "data_fingerprint": data_fingerprint(splits_dir)}
+    if limit:
+        config["limit"] = limit
     check_same_config(config, checkpoints_dir)
     set_seed(config["seed"])
 

@@ -76,6 +76,26 @@ def test_mot_de_passe_avec_tirets_bas_garde_mais_nom_avec_tiret_bas_retire():
     assert valeurs(clean_example(brut)) == [("__hRsJc4dHJA", "MOT_DE_PASSE")]
 
 
+@pytest.mark.parametrize(("texte", "gardee"), [
+    ("Awa est née le 03/07/2000.", True),
+    ("Je soussigné(e), né(e) le 03/07/2000 à Bouaké", True),
+    ("Votre date de naissance : 03/07/2000", True),
+    ("03/07/2000 est votre date de naissance.", True),
+    ("Les personnes nées avant le 03/07/2000", True),
+    ("Une séance de formation le 03/07/2000.", False),
+    ("À notre connaissance, la réunion est le 03/07/2000.", False),  # contient « naissance »
+    ("Merci de ne le partager qu'après le 03/07/2000.", False),  # « ne » n'est pas « né »
+])
+def test_date_de_naissance_ai4privacy_seulement_avec_contexte(texte, gardee):
+    propre = clean_example(exemple("ai4privacy", texte, ("03/07/2000", "DOB")))
+    assert valeurs(propre) == ([("03/07/2000", "DATE_NAISSANCE")] if gardee else [])
+
+
+def test_date_de_naissance_gretel_toujours_gardee():
+    brut = exemple("gretel", '"1","Awa Koné","1923-08-22"', ("1923-08-22", "date_of_birth"))
+    assert valeurs(clean_example(brut)) == [("1923-08-22", "DATE_NAISSANCE")]
+
+
 def test_espaces_au_bord_retires():
     brut = exemple("ai4privacy", "Appelez  06 12 34 56 78 demain", (" 06 12 34 56 78 ", "PHONENUMBER"))
     assert valeurs(clean_example(brut)) == [("06 12 34 56 78", "TELEPHONE")]
