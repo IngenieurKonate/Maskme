@@ -7,14 +7,34 @@ La mémoire est le pic du processus Python entier. Pour comparer deux modèles, 
 mesurer dans deux processus différents, ce que fait scripts/evaluation/run.py.
 """
 
+import platform
 import sys
 import time
+from pathlib import Path
 
 import numpy as np
 import psutil
 import torch
 
 from src.models.detector import Detector
+
+
+def processor_name() -> str:
+    """Nom commercial du processeur, par exemple « Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz »."""
+    nom = ""
+    try:
+        if sys.platform == "win32":
+            import winreg
+
+            cle = r"HARDWARE\DESCRIPTION\System\CentralProcessor\0"
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, cle) as registre:
+                nom = winreg.QueryValueEx(registre, "ProcessorNameString")[0]
+        elif sys.platform == "linux":
+            lignes = Path("/proc/cpuinfo").read_text(encoding="utf-8").splitlines()
+            nom = next((x.split(":", 1)[1] for x in lignes if x.startswith("model name")), "")
+    except OSError:
+        pass
+    return nom.strip() or platform.processor() or platform.machine()
 
 
 def peak_memory_mb() -> float:

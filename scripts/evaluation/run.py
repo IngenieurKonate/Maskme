@@ -12,14 +12,13 @@ Les réglages sont dans configs/evaluation.yaml.
 """
 
 import argparse
-import platform
 import random
 from pathlib import Path
 
 import yaml
 
 from scripts.data.loader import read_jsonl
-from scripts.evaluation.cpu_performance import measure_cpu_performance
+from scripts.evaluation.cpu_performance import measure_cpu_performance, processor_name
 from scripts.evaluation.metrics import evaluate_detector, save_json
 from src.config import get_data_dir, get_models_dir, get_reports_dir
 from src.models.camembert_detector import CamembertDetector
@@ -63,7 +62,7 @@ def main() -> None:
             detector, textes[:reglages["num_texts"]],
             warmup=reglages["warmup"], num_threads=reglages["num_threads"],
         )
-        save_json({"model": args.model, "machine": platform.processor(), **mesures},
+        save_json({"model": args.model, "machine": processor_name(), **mesures},
                   rapports / "cpu_performance.json")
         print("Performances CPU :", mesures)
 

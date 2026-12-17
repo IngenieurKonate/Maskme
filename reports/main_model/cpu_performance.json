@@ -1,6 +1,6 @@
 {
   "model": "main_model",
-  "machine": "Intel64 Family 6 Model 142 Stepping 11, GenuineIntel",
+  "machine": "Intel(R) Core(TM) i5-8265U CPU @ 1.60GHz",
   "latency_mean_ms": 147.8,
   "latency_p95_ms": 450.29,
   "throughput_texts_per_s": 6.77,
