@@ -791,4 +791,47 @@ Dépôt GitHub & Drive \\
 Le fichier \texttt{.\allowbreak{}env} est personnel : chacun a le sien, et il n'est
 jamais versionné.
 
+
+\Needspace{14\baselineskip}\subsection{Note du 17/12/2026}
+
+\textbf{Détecteur à règles}
+
+\begin{itemize}
+\tightlist
+\item
+  Ajouter les \textbf{mots de passe} (mots-clés : « mot de passe », « mdp », « password »).
+\item
+  Ajouter les \textbf{adresses e-mail}.
+\item
+  Total détecté par des règles : \textbf{9 catégories} au lieu de 7, soit
+  \texttt{IBAN}, \texttt{CARTE\_\allowbreak{}BANCAIRE}, \texttt{IP}, \texttt{CLE\_\allowbreak{}API}, \texttt{CRYPTO}, \texttt{PIN}, \texttt{PASSEPORT}, \texttt{MOT\_\allowbreak{}DE\_\allowbreak{}PASSE} et \texttt{EMAIL}.
+  Le modèle continue aussi à détecter \texttt{MOT\_\allowbreak{}DE\_\allowbreak{}PASSE} et \texttt{EMAIL} : les règles le complètent.
+\item
+  Écrire de nouveaux exemples de test pour ces deux règles.
+\end{itemize}
+
+\textbf{Baseline}
+
+\begin{itemize}
+\tightlist
+\item
+  Garder \texttt{max\_\allowbreak{}length} 512, \texttt{stride} 128 et \texttt{seed} 42.
+\item
+  S'inspirer de \texttt{scripts/\allowbreak{}models/\allowbreak{}main\_\allowbreak{}model/\allowbreak{}train.\allowbreak{}py} pour l'entraînement, en gelant l'encodeur.
+\item
+  Évaluer avec \texttt{python -m scripts.\allowbreak{}evaluation.\allowbreak{}run baseline}.
+\item
+  Utiliser \texttt{scripts/\allowbreak{}evaluation/\allowbreak{}figures.\allowbreak{}py} pour avoir les mêmes graphiques.
+\end{itemize}
+
+\textbf{Évaluation}
+
+\begin{itemize}
+\tightlist
+\item
+  Nouvelle métrique : le \textbf{rappel de masquage} (part des données personnelles vraiment masquées).
+\item
+  Scores ajoutés par source (AI4Privacy et Gretel).
+\end{itemize}
+
 \end{document}

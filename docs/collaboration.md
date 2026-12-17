@@ -310,3 +310,26 @@ Chaque fichier a un responsable. On ne modifie que ses propres fichiers. Pour un
 | `.env.example`, `.gitignore`, `scripts/sync_reports.py` | |
 
 Le fichier `.env` est personnel : chacun a le sien, et il n'est jamais versionné.
+
+---
+
+## Note du 17/12/2026
+
+**Détecteur à règles**
+
+- Ajouter les **mots de passe** (mots-clés : « mot de passe », « mdp », « password »).
+- Ajouter les **adresses e-mail**.
+- Total détecté par des règles : **9 catégories** au lieu de 7, soit `IBAN`, `CARTE_BANCAIRE`, `IP`, `CLE_API`, `CRYPTO`, `PIN`, `PASSEPORT`, `MOT_DE_PASSE` et `EMAIL`. Le modèle continue aussi à détecter `MOT_DE_PASSE` et `EMAIL` : les règles le complètent.
+- Écrire de nouveaux exemples de test pour ces deux règles.
+
+**Baseline**
+
+- Garder `max_length` 512, `stride` 128 et `seed` 42.
+- S'inspirer de `scripts/models/main_model/train.py` pour l'entraînement, en gelant l'encodeur.
+- Évaluer avec `python -m scripts.evaluation.run baseline`.
+- Utiliser `scripts/evaluation/figures.py` pour avoir les mêmes graphiques.
+
+**Évaluation**
+
+- Nouvelle métrique : le **rappel de masquage** (part des données personnelles vraiment masquées).
+- Scores ajoutés par source (AI4Privacy et Gretel).

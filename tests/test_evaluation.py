@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 import pytest
 import torch
 
-from scripts.evaluation.cpu_performance import measure_cpu_performance
+from scripts.evaluation.cpu_performance import measure_cpu_performance, processor_name
 from scripts.evaluation.figures import (
     OUBLIEE,
     RIEN,
@@ -95,6 +95,11 @@ def test_rappel_de_masquage():
 def test_save_json(tmp_path):
     save_json({"modèle": "é"}, tmp_path / "a" / "b.json")
     assert json.loads((tmp_path / "a" / "b.json").read_text(encoding="utf-8")) == {"modèle": "é"}
+
+
+def test_nom_du_processeur_lisible():
+    nom = processor_name()
+    assert nom and "Stepping" not in nom  # pas le code technique de Windows
 
 
 def test_performance_cpu():
