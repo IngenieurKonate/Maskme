@@ -39,6 +39,7 @@ def trouve(texte):
     # PIN et passeport : seulement après leur mot-clé
     ("Mon code PIN : 0934.", ("PIN", "0934")),
     ("le code confidentiel est 55712", ("PIN", "55712")),
+    ("Le code PIN de la carte de l'entreprise est 4827.", ("PIN", "4827")),
     ("passeport n° 12XY45678, délivré le 10/05/2021", ("PASSEPORT", "12XY45678")),
     # Mot de passe : le premier mot qui en a l'air après le mot-clé
     ("Le nouveau mot de passe est Mangue#77.", ("MOT_DE_PASSE", "Mangue#77")),
