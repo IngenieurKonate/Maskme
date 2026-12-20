@@ -1,0 +1,18 @@
+# Baseline : encodeur CamemBERT gelé, seule la tête est entraînée (scripts/models/baseline_model/train.py)
+
+model_name: almanach/camembert-base
+freeze_encoder: true   # requires_grad=False sur model.roberta : seule la tête (768 x 13 + 13 poids) apprend
+
+# Découpage des textes : mêmes valeurs que dans configs/main_model.yaml
+max_length: 512        # taille maximale d'un passage, en tokens
+stride: 128            # chevauchement entre deux passages, en tokens
+
+# Entraînement
+learning_rate: 1.0e-3  # plus élevé que 3.0e-5 : la tête part de zéro et l'encodeur n'est plus à protéger
+batch_size: 16         # comme le modèle principal
+epochs: 5              # une époque coûte environ 3 fois moins (pas de rétropropagation dans l'encodeur) ;
+                       # la meilleure époque est choisie sur la validation
+weight_decay: 0.01
+warmup_ratio: 0.1      # part des corrections pendant laquelle le taux d'apprentissage monte
+
+seed: 42               # même valeur que dans configs/main_model.yaml
