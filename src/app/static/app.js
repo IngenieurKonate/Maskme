@@ -532,6 +532,33 @@ async function demanderReponse() {
   dessinerFil();
 }
 
+// Mistral répond en Markdown : on rend le gras, les titres et les puces, rien d'autre.
+// Une étiquette peut être entourée de ** : chaque étiquette devient un caractère
+// réservé (zone privée Unicode), on lit le Markdown sur la réponse entière, puis on
+// remet les étiquettes à leur place. Jamais d'innerHTML : le texte du LLM reste du texte.
+const RESERVE = 0xE000;
+
+function markdown(segments, noeudEtiquette) {
+  const brut = segments.map((s, i) => (s.tag ? String.fromCharCode(RESERVE + i) : s.text)).join("");
+  const lignes = brut.split("\n").map((ligne) => {
+    const titre = ligne.match(/^\s*#{1,6}\s+(.*)$/);
+    if (titre) return `**${titre[1].replace(/\*\*/g, "")}**`;
+    return ligne.replace(/^(\s*)[-*]\s+/, "$1• ");
+  });
+  const morceaux = lignes.join("\n").split(/\*\*(.+?)\*\*/s);
+  // split avec un groupe : les morceaux impairs sont ceux qui étaient entre **
+  return morceaux.flatMap((texte, rang) => {
+    const noeuds = texte.split(/([\uE000-\uF8FF])/).filter(Boolean).map((c) => {
+      const i = c.charCodeAt(0) - RESERVE;
+      return c.length === 1 && segments[i]?.tag ? noeudEtiquette(segments[i]) : document.createTextNode(c);
+    });
+    if (rang % 2 === 0) return noeuds;
+    const gras = el("strong");
+    gras.append(...noeuds);
+    return [gras];
+  });
+}
+
 function dessinerFil() {
   const vue = vueLlm || altTenu;
   fil.classList.toggle("vue-llm", vue);
@@ -544,23 +571,23 @@ function dessinerFil() {
       "Exactement ce que le LLM a reçu et renvoyé. Les vraies valeurs ne sont jamais sorties."));
   }
   conversation.messages.forEach((m) => {
-    const contenu = m.segments.map((s) => {
-      if (!s.tag) return document.createTextNode(s.text);
+    const etiquette = (s) => {
       if (vue) return el("span", "etiquette", s.tag);
       // vue normale : la vraie valeur, l'étiquette au survol
       const v = el("span", "protege", s.value);
       v.dataset.tip = s.tag;
       return v;
-    });
+    };
     if (m.role === "user") {
+      // le message de l'utilisateur s'affiche tel qu'il l'a tapé
       const bulle = el("div", "bulle-utilisateur");
       const p = el("p");
-      p.append(...contenu);
+      p.append(...m.segments.map((s) => (s.tag ? etiquette(s) : document.createTextNode(s.text))));
       bulle.append(p);
       elements.push(bulle);
     } else {
       const p = el("p", "reponse");
-      p.append(...contenu);
+      p.append(...markdown(m.segments, etiquette));
       elements.push(p);
     }
   });
