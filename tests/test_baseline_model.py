@@ -12,10 +12,10 @@ from src.models.labels import LABELS
 
 def test_config_complete_et_alignee_sur_le_modele_principal():
     config, principal = load_config(), load_main_config()
-    assert set(config) == set(principal) | {"freeze_encoder"}  # mêmes clés, plus le gel
+    assert set(config) == set(principal) | {"freeze_encoder"}
     assert config["freeze_encoder"] is True
     assert isinstance(config["learning_rate"], float)  # « 1e-3 » serait lu comme du texte
-    # Même découpage et même graine : sinon la comparaison ne mesurerait pas que le gel
+    # sinon on ne compare plus seulement le gel
     for cle in ("model_name", "max_length", "stride", "seed"):
         assert config[cle] == principal[cle], cle
 
@@ -43,7 +43,7 @@ def tokenizer():
 def test_freeze_encoder_ne_laisse_que_la_tete(tokenizer):
     model = _mini_modele(tokenizer)
     freeze_encoder(model)
-    tete = 16 * len(LABELS) + len(LABELS)  # une couche linéaire : 16 x 13 poids + 13 biais
+    tete = 16 * len(LABELS) + len(LABELS)  # 16 x 13 poids + 13 biais
     assert count_parameters(model)["trainable"] == tete
     assert all(p.requires_grad for p in model.classifier.parameters())
     assert not any(p.requires_grad for p in model.roberta.parameters())
@@ -51,7 +51,7 @@ def test_freeze_encoder_ne_laisse_que_la_tete(tokenizer):
 
 @pytest.fixture(scope="module")
 def entrainement(tmp_path_factory, tokenizer):
-    """Entraîne la tête d'un mini modèle pendant deux époques sur quelques textes."""
+    """Mini modèle entraîné deux époques sur quelques textes."""
     from transformers import CamembertConfig, CamembertForMaskedLM
 
     racine = tmp_path_factory.mktemp("baseline")
@@ -92,7 +92,7 @@ def test_le_modele_final_se_recharge_avec_le_detecteur(entrainement):
     racine, _, bilan = entrainement
     assert bilan["num_passages"] == {"train": 20, "validation": 6}
     assert len(list((racine / "sortie" / "checkpoints").glob("checkpoint-*"))) <= 2
-    CamembertDetector(racine / "sortie" / "final").detect("Bonjour Awa.")  # même format que le principal
+    CamembertDetector(racine / "sortie" / "final").detect("Bonjour Awa.")
 
 
 def test_reprise_et_refus_d_une_autre_config(entrainement):
