@@ -216,7 +216,8 @@ def find_passport(text: str) -> Iterator[Span]:
 
 
 def find_pin(text: str) -> Iterator[Span]:
-    yield from _after_keyword(text, PIN_MOT, PIN, 30)
+    # 40 : « code PIN de la carte de l'entreprise est 4827 » doit passer
+    yield from _after_keyword(text, PIN_MOT, PIN, 40)
 
 
 # Mot de passe : le premier mot qui en a l'air, juste après le mot-clé
