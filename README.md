@@ -19,7 +19,7 @@
 ![Python](https://img.shields.io/badge/Python-3.10+-0C0D12?style=for-the-badge&logo=python&logoColor=F2F1EC)
 ![PyTorch](https://img.shields.io/badge/PyTorch-0C0D12?style=for-the-badge&logo=pytorch&logoColor=F2F1EC)
 ![Hugging Face](https://img.shields.io/badge/CamemBERT-Transformers-0C0D12?style=for-the-badge&logo=huggingface&logoColor=F2F1EC)
-![Streamlit](https://img.shields.io/badge/Streamlit-0C0D12?style=for-the-badge&logo=streamlit&logoColor=F2F1EC)
+![FastAPI](https://img.shields.io/badge/FastAPI-0C0D12?style=for-the-badge&logo=fastapi&logoColor=F2F1EC)
 ![Google Colab](https://img.shields.io/badge/Colab-GPU-0C0D12?style=for-the-badge&logo=googlecolab&logoColor=F2F1EC)
 
 <br/>
@@ -179,7 +179,7 @@ Toutes les métriques sont dans [`reports/main_model/`](reports/main_model/), le
 
 ## L'application
 
-Une application **Streamlit** qui tourne entièrement en local :
+Une application web qui tourne entièrement en local : un petit serveur **FastAPI**, qui n'écoute que `127.0.0.1`, et une page HTML, CSS et JavaScript ouverte dans le navigateur :
 
 | Page | Ce qu'elle fait |
 |:---|:---|
@@ -208,13 +208,14 @@ Puis remplir `.env` :
 | `RACINE_DRIVE` | Chemin local du dossier `Maskme` sur le Drive, par exemple `G:/Mon Drive/Colab_projects/projet_nlp_bdia3/Maskme` |
 | `LLM_API_KEY` | Clé API du LLM utilisé par la page Chat |
 | `LLM_MODEL` | Nom du modèle LLM |
+| `LLM_BASE_URL` | Adresse de l'API du LLM, au format OpenAI (par défaut Mistral : `https://api.mistral.ai/v1`) |
 
 Le fichier `.env` est ignoré par Git : les clés ne quittent pas la machine.
 
 ## Utilisation
 
 ```bash
-streamlit run src/app/app.py                  # lancer l'application
+python -m src.app                             # lancer l'application (http://127.0.0.1:8000)
 pytest                                        # lancer les tests
 python -m scripts.evaluation.run main_model   # évaluer un modèle (ou : baseline)
 ```
@@ -240,7 +241,7 @@ Maskme/
 │   ├── evaluation/    # métriques par entité, performances CPU, graphiques
 │   └── models/        # entraînement de la baseline et du modèle principal
 ├── src/
-│   ├── app/           # application Streamlit (pages Masquage et Chat)
+│   ├── app/           # application web : serveur FastAPI et page HTML/CSS/JS
 │   ├── models/        # étiquettes, interface Detector, détecteurs
 │   ├── services/      # anonymisation, lecture de fichiers, chat
 │   └── config.py      # chemins vers le Drive partagé
@@ -264,7 +265,7 @@ Le code est séparé en deux mondes qui ne se mélangent pas : `scripts/` produi
 | Modèle baseline | ⏳ En cours |
 | Détecteur à règles et détecteur combiné | ⏳ En cours |
 | Comparaison des deux modèles | ⏳ En cours |
-| Application Streamlit | 🔧 Squelette en place |
+| Application web (FastAPI) | 🔧 Squelette en place |
 
 </details>
 
@@ -280,7 +281,7 @@ Le code est séparé en deux mondes qui ne se mélangent pas : `scripts/` produi
 
 | | Rôle |
 |:---|:---|
-| **Sylla Karamo** | Modèle baseline, détecteurs à règles et combiné, application (services et Streamlit) |
+| **Sylla Karamo** | Modèle baseline, détecteurs à règles et combiné, application (services et interface web) |
 | **Konate Bachirou** | Préparation des données, modèle principal, détecteur CamemBERT, code d'évaluation |
 
 Projet de fin de module NLP · BDIA 3 · Licence [MIT](LICENSE)
