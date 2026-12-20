@@ -137,6 +137,7 @@ button:focus-visible, textarea:focus-visible { outline: 2px solid var(--indigo);
 .bulle-utilisateur { display: flex; justify-content: flex-end; }
 .bulle-utilisateur p { margin: 0; background: var(--graphite); border-radius: 16px 16px 4px 16px; padding: 11px 16px; max-width: 82%; font-size: 15px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
 .reponse { margin: 0; font-size: 15px; line-height: 1.75; color: var(--texte-reponse); white-space: pre-line; overflow-wrap: anywhere; }
+.reponse strong { font-weight: 500; color: var(--papier); }
 .bandeau-llm { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--masque-texte); border: 1px solid rgba(106, 92, 255, .4); border-radius: 9px; padding: 9px 13px; }
 .attente { margin: 0; font-size: 15px; color: var(--brume); letter-spacing: .2em; }
 .erreur { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
