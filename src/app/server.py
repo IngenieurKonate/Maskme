@@ -76,6 +76,15 @@ def create_app(detector: Detector | None = None, send=send_message,
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
+    @app.middleware("http")
+    async def sans_cache(request, call_next):
+        # sans cet en-tête, le navigateur garde l'ancien app.js après une mise à jour ;
+        # no-cache = il redemande à chaque fois, et reçoit un 304 si rien n'a changé
+        reponse = await call_next(request)
+        if request.url.path == "/" or request.url.path.startswith("/static/"):
+            reponse.headers["Cache-Control"] = "no-cache"
+        return reponse
+
     @app.get("/", include_in_schema=False)
     def index():
         return FileResponse(STATIC / "index.html")

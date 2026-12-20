@@ -44,6 +44,13 @@ def test_page_et_hote_refuse(client):
     assert client.get("/", headers={"host": "exemple.com"}).status_code == 400
 
 
+def test_la_page_n_est_jamais_gardee_en_cache(client):
+    # sinon le navigateur sert l'ancien app.js après une mise à jour
+    assert client.get("/").headers["cache-control"] == "no-cache"
+    assert client.get("/static/app.js").headers["cache-control"] == "no-cache"
+    assert "cache-control" not in client.get("/api/conversation").headers
+
+
 # Mode Document
 
 def test_masquage_d_un_texte(client):
