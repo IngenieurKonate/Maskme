@@ -1,13 +1,10 @@
-"""Entraînement du modèle baseline : encodeur CamemBERT gelé, seule la tête est entraînée (tâche K5).
+"""Entraînement de la baseline : CamemBERT gelé, seule la tête apprend (tâche K5).
 
-Hyperparamètres lus dans configs/baseline_model.yaml. Checkpoints et modèle final
-écrits sur le Drive dans models/baseline/ (voir docs/PRD.md, section 12.3).
+Réglages dans configs/baseline_model.yaml, modèle écrit dans models/baseline/ sur le Drive.
+On reprend les fonctions de main_model/train.py pour entraîner les deux modèles de la même
+façon, à part le gel.
 
-Le découpage des textes, les métriques de suivi, les réglages du Trainer et la reprise
-viennent de scripts/models/main_model/train.py : les deux modèles suivent exactement le même
-chemin, et seul le gel de l'encodeur les distingue. C'est ce que la comparaison mesure.
-
-Lancé depuis notebooks/02_baseline_model.ipynb sur Colab (GPU), ou en ligne de commande :
+Lancé depuis notebooks/02_baseline_model.ipynb sur Colab, ou en ligne de commande :
     python -m scripts.models.baseline_model.train               # entraînement complet
     python -m scripts.models.baseline_model.train --limit 2000  # essai court, rien sur le Drive
 """
@@ -44,22 +41,18 @@ CONFIG = Path(__file__).resolve().parents[3] / "configs" / "baseline_model.yaml"
 
 
 def load_config(path: str | Path = CONFIG) -> dict:
-    """Lit les hyperparamètres de la baseline."""
+    """Lit les réglages de la baseline."""
     return _load_yaml(path)
 
 
 def freeze_encoder(model) -> None:
-    """Gèle l'encodeur CamemBERT : ses poids ne recevront aucune correction.
-
-    model.roberta est l'encodeur (embeddings + 12 couches). Il reste model.classifier,
-    la tête : une couche linéaire qui transforme chaque vecteur de 768 nombres en 13 scores.
-    """
+    """Bloque les poids de l'encodeur (model.roberta). Seule la tête (model.classifier) reste à entraîner."""
     for parametre in model.roberta.parameters():
         parametre.requires_grad = False
 
 
 def count_parameters(model) -> dict:
-    """Nombre de poids entraînés et nombre total : la preuve chiffrée du gel."""
+    """Nombre de poids entraînés et nombre total."""
     return {
         "trainable": sum(p.numel() for p in model.parameters() if p.requires_grad),
         "total": sum(p.numel() for p in model.parameters()),
@@ -69,8 +62,8 @@ def count_parameters(model) -> dict:
 def train(config: dict, splits_dir: Path, output_dir: Path, limit: int | None = None) -> dict:
     """Entraîne la tête, garde la meilleure époque dans output_dir/final et retourne l'historique.
 
-    Même déroulé que le modèle principal : reprise depuis output_dir/checkpoints si la config
-    et les données n'ont pas changé, refus sinon. limit ne garde que les premiers textes.
+    Reprend depuis output_dir/checkpoints si la config et les données n'ont pas changé.
+    limit ne garde que les premiers textes, pour un essai.
     """
     output_dir = Path(output_dir)
     checkpoints_dir = output_dir / "checkpoints"
@@ -92,8 +85,7 @@ def train(config: dict, splits_dir: Path, output_dir: Path, limit: int | None = 
     model = AutoModelForTokenClassification.from_pretrained(
         config["model_name"], num_labels=len(LABELS), id2label=ID2LABEL, label2id=LABEL2ID,
     )
-    # Le gel se fait avant de créer le Trainer : son optimiseur ne reçoit alors que les poids
-    # de la tête, et une reprise retrouve exactement le même optimiseur.
+    # On gèle avant de créer le Trainer, comme ça l'optimiseur ne voit que la tête
     if config["freeze_encoder"]:
         freeze_encoder(model)
     parametres = count_parameters(model)
@@ -113,8 +105,7 @@ def train(config: dict, splits_dir: Path, output_dir: Path, limit: int | None = 
         print("Reprise depuis", dernier)
     resultat = trainer.train(resume_from_checkpoint=dernier)
 
-    # Le modèle complet est sauvegardé (encodeur inchangé + tête) : même format que le modèle
-    # principal, chargé par le même CamembertDetector.
+    # Modèle complet (encodeur + tête), même format que le modèle principal
     trainer.save_model(str(output_dir / "final"))
     tokenizer.save_pretrained(str(output_dir / "final"))
 
