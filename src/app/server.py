@@ -1,8 +1,6 @@
-"""Serveur local de l'application : FastAPI sert la page et répond à ses demandes.
+"""Serveur local : sert la page (static/) et répond à ses appels /api/...
 
-Le serveur n'écoute que 127.0.0.1 : il est invisible depuis le réseau. La page (static/)
-appelle les routes /api/... ; toute la détection et toute la table de correspondance
-restent ici, dans le processus Python.
+N'écoute que 127.0.0.1. La détection et la table de correspondance restent ici.
 """
 
 import threading
@@ -27,7 +25,7 @@ MAX_FILE_MB = 20
 
 def build_detector() -> Detector:
     """Le détecteur de l'application : modèle principal et règles (PRD 12.4)."""
-    # Imports ici : charger torch prend plusieurs secondes, inutile pour les tests.
+    # imports ici : torch met plusieurs secondes à charger, les tests s'en passent
     from src.config import get_models_dir
     from src.models.camembert_detector import CamembertDetector
     from src.models.combined_detector import CombinedDetector
@@ -61,7 +59,7 @@ def create_app(detector: Detector | None = None, send=send_message,
                open_browser_at: str | None = None) -> FastAPI:
     """Construit l'application. Les tests passent un faux détecteur et un faux LLM."""
     etat = {"detector": detector, "document": None, "conversation": Conversation()}
-    # Le serveur traite les requêtes dans plusieurs fils : un seul à la fois touche à l'état.
+    # FastAPI répond depuis plusieurs threads : un seul touche à l'état à la fois
     verrou = threading.Lock()
 
     @asynccontextmanager
@@ -74,8 +72,7 @@ def create_app(detector: Detector | None = None, send=send_message,
         yield
 
     app = FastAPI(title="Maskme", lifespan=lifespan, docs_url=None, redoc_url=None)
-    # Refuse toute requête qui ne vise pas 127.0.0.1 : un site web ne peut pas
-    # se faire passer pour l'application (attaque dite de « DNS rebinding »).
+    # contre le DNS rebinding : un site externe ne peut pas viser ce serveur
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
@@ -83,7 +80,7 @@ def create_app(detector: Detector | None = None, send=send_message,
     def index():
         return FileResponse(STATIC / "index.html")
 
-    # --- Mode Document ---
+    # Mode Document
 
     def nouveau_document(text: str, name: str | None = None) -> dict:
         entites = etat["detector"].detect(text)
@@ -145,18 +142,18 @@ def create_app(detector: Detector | None = None, send=send_message,
             etat["document"] = None
         return {}
 
-    # --- Mode Conversation ---
+    # Mode Conversation
 
     @app.post("/api/conversation/preview")
     def reperer(entree: TextIn):
-        """Données repérées pendant la frappe, avant l'envoi : rien n'est encore numéroté."""
+        """Repérage pendant la frappe. Rien n'est numéroté à ce stade."""
         return {"entities": [{"start": e.start, "end": e.end, "label": e.label, "text": e.text}
                              for e in etat["detector"].detect(entree.text)]}
 
     @app.post("/api/conversation/messages")
     def ajouter_message(entree: MessageIn):
-        """Masque le message et l'ajoute au fil. La réponse se demande ensuite, à part,
-        pour que la page affiche le message protégé pendant l'attente."""
+        """Masque le message et l'ajoute au fil. La réponse se demande à part (/reply) :
+        la page peut afficher le message protégé pendant l'attente."""
         if not entree.text.strip():
             raise HTTPException(422, "Le message est vide.")
         with verrou:

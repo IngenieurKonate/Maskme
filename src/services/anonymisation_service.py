@@ -1,8 +1,7 @@
-"""Masquage numéroté et démasquage (tâche K1, PRD 12.6).
+"""Masquage numéroté et démasquage (K1).
 
-anonymise() remplace chaque entité par une étiquette [CATEGORIE_N] et note la correspondance
-dans une session. deanonymise() fait l'inverse avec la même session. La session ne quitte
-jamais l'ordinateur : seul le texte masqué part vers le LLM.
+La session garde la correspondance [NOM_1] -> valeur. Elle reste sur la machine :
+seul le texte masqué part vers le LLM.
 """
 
 import re
@@ -63,14 +62,13 @@ def anonymise(text: str, entities: list[Entity],
 
 def deanonymise(text: str, session: AnonymisationSession) -> str:
     """Remet les valeurs originales à la place des étiquettes."""
-    # Un seul passage : une valeur remise en place n'est jamais relue, même si elle
-    # contient elle-même quelque chose qui ressemble à une étiquette.
-    # Une étiquette inconnue (inventée par le LLM) reste telle quelle.
+    # Un seul passage : une valeur remise en place n'est pas relue.
+    # Une étiquette inventée par le LLM reste telle quelle.
     return TAG.sub(lambda m: session.mapping.get(m.group(), m.group()), text)
 
 
 def split_tags(text: str, session: AnonymisationSession) -> list[dict]:
-    """Découpe un texte masqué en morceaux, pour l'affichage.
+    """Texte masqué découpé en morceaux, pour l'affichage.
 
     [{"text": "Bonjour "}, {"tag": "[NOM_1]", "value": "Koné Moussa"}, {"text": ", ..."}]
     """

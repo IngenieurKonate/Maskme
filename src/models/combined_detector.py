@@ -1,9 +1,7 @@
-"""Détecteur combiné : le modèle et les règles, la règle l'emporte (tâche K7, PRD 12.4).
+"""Détecteur combiné (K7) : modèle et règles sur le même texte, la règle l'emporte.
 
-Les deux détecteurs lisent le même texte original, en parallèle et non l'un après l'autre :
-toutes les positions se rapportent donc au même texte. Quand une entité du modèle chevauche
-une entité d'une règle, on garde celle de la règle : elle vise un format vérifié (Luhn,
-modulo 97...) et se trompe rarement.
+En cas de chevauchement on garde la règle : elle vérifie un format (Luhn, modulo 97...)
+et se trompe rarement.
 """
 
 from src.models.detector import Detector, Entity

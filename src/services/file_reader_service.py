@@ -1,4 +1,4 @@
-"""Lecture des fichiers chargés dans l'application (.txt et .pdf) et extraction du texte (tâche K2)."""
+"""Lecture des fichiers .txt et .pdf (K2)."""
 
 from io import BytesIO
 from pathlib import Path
@@ -8,7 +8,7 @@ from pypdf.errors import PdfReadError
 
 
 class FileReadError(ValueError):
-    """Fichier qu'on ne sait pas lire. Le message s'affiche tel quel dans l'application."""
+    """Fichier illisible. Le message est affiché tel quel dans la page."""
 
 
 class UnsupportedFileError(FileReadError):
@@ -33,7 +33,7 @@ def _read_txt(content: bytes) -> str:
     try:
         return content.decode("utf-8-sig")  # -sig retire le BOM que Windows ajoute parfois
     except UnicodeDecodeError:
-        # latin-1 décode n'importe quels octets : c'est le format des vieux fichiers Windows
+        # vieux fichiers Windows ; latin-1 accepte n'importe quel octet
         return content.decode("latin-1")
 
 

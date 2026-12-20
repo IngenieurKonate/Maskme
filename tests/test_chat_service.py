@@ -1,4 +1,4 @@
-"""Tests du service de chat (K3). Aucun appel réseau : un faux serveur répond à la place du LLM."""
+"""Tests du service de chat (K3), sans réseau : un faux transport répond à la place du LLM."""
 
 import json
 

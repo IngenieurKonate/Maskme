@@ -1,12 +1,7 @@
-"""Détecteur à règles (tâche K4, PRD 4 et 12.4).
+"""Détecteur à règles (K4) : les 7 catégories à format fixe, plus MOT_DE_PASSE et EMAIL.
 
-Neuf catégories au format bien défini : les 7 de RULE_CATEGORIES, plus MOT_DE_PASSE et EMAIL,
-que le modèle manque parfois. Chaque règle cherche des candidats avec une expression régulière,
-puis les vérifie quand un contrôle existe : Luhn pour les cartes, modulo 97 pour les IBAN,
-somme de contrôle pour les adresses crypto. Le score vaut toujours 1.0.
-
-Quand deux règles visent le même passage, la plus sûre l'emporte : l'ordre de RULES va de la
-plus sûre à la moins sûre.
+Chaque règle trouve des candidats par regex, puis les vérifie quand un contrôle existe
+(Luhn, modulo 97, somme de contrôle crypto). Score toujours à 1.0.
 """
 
 import hashlib
@@ -20,7 +15,7 @@ from src.models.detector import Detector, Entity
 
 Span = tuple[int, int]
 
-# --- IBAN : format, puis modulo 97 ------------------------------------------------------------
+# IBAN : format, puis modulo 97
 
 IBAN = re.compile(r"\b[A-Z]{2}\d{2}(?:[ \u00a0]?[A-Z0-9]){11,30}\b")
 
@@ -44,7 +39,7 @@ def find_iban(text: str) -> Iterator[Span]:
                 break
 
 
-# --- Carte bancaire : 13 à 19 chiffres, puis Luhn ---------------------------------------------
+# Carte bancaire : 13 à 19 chiffres, puis Luhn
 
 # Pas collé à des lettres : sinon les chiffres d'une adresse 0x... passeraient pour une carte
 CARTE = re.compile(r"(?<![\w-])\d(?:[ -]?\d){12,18}(?!\w)")
@@ -62,15 +57,15 @@ def _luhn_ok(chiffres: str) -> bool:
 
 def find_card(text: str) -> Iterator[Span]:
     for m in CARTE.finditer(text):
-        # Le candidat peut coller deux nombres (« 4970 1012 3456 7893 2 fois ») : on essaie
-        # toutes les suites de groupes, de la plus longue à la plus courte.
+        # « 4970 1012 3456 7893 2 fois » : le 2 colle à la carte, donc on teste
+        # les suites de groupes, de la plus longue à la plus courte.
         groupes = [(g.start(), g.end()) for g in re.finditer(r"\d+", m.group())]
         for taille in range(len(groupes), 0, -1):
             trouve = False
             for i in range(len(groupes) - taille + 1):
                 debut, fin = groupes[i][0], groupes[i + taille - 1][1]
                 chiffres = re.sub(r"\D", "", m.group()[debut:fin])
-                # Les numéros de carte commencent par 2 à 6 (Mastercard, Amex, Visa, Discover...)
+                # une carte commence par 2 à 6 (Mastercard, Amex, Visa, Discover)
                 if 13 <= len(chiffres) <= 19 and chiffres[0] in "23456" and _luhn_ok(chiffres):
                     yield m.start() + debut, m.start() + fin
                     trouve = True
@@ -79,7 +74,7 @@ def find_card(text: str) -> Iterator[Span]:
                 break
 
 
-# --- Adresses crypto : Ethereum, Bitcoin et Litecoin ------------------------------------------
+# Adresses crypto : Ethereum, Bitcoin et Litecoin
 
 ETHEREUM = re.compile(r"(?<!\w)0x[0-9a-fA-F]{40}(?!\w)")
 BASE58 = re.compile(r"(?<!\w)[13LM][1-9A-HJ-NP-Za-km-z]{25,34}(?!\w)")  # anciennes adresses
@@ -125,7 +120,7 @@ def find_crypto(text: str) -> Iterator[Span]:
     yield from (m.span() for m in BECH32.finditer(text) if _bech32_ok(m.group()))
 
 
-# --- E-mail -----------------------------------------------------------------------------------
+# E-mail
 
 EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}(?![\w-])")
 
@@ -134,7 +129,7 @@ def find_email(text: str) -> Iterator[Span]:
     yield from (m.span() for m in EMAIL.finditer(text))
 
 
-# --- Clé d'API : préfixes connus, mot-clé, ou chaîne très aléatoire ---------------------------
+# Clé d'API : préfixes connus, mot-clé, ou chaîne très aléatoire
 
 CLE_PREFIXE = re.compile(
     r"(?<![\w-])(?:"
@@ -172,8 +167,8 @@ def _entropie(valeur: str) -> float:
 
 
 def find_random_key(text: str) -> Iterator[Span]:
-    # Dernier recours, sans mot-clé : 32 caractères ou plus, minuscules, majuscules et chiffres
-    # mélangés. Une empreinte en hexadécimal (pas de majuscules) n'est pas visée.
+    # Dernier recours, sans mot-clé. Il faut minuscules, majuscules et chiffres :
+    # une empreinte hexadécimale n'est pas un secret.
     for m in ALEATOIRE.finditer(text):
         v = m.group()
         if (re.search(r"[a-z]", v) and re.search(r"[A-Z]", v) and re.search(r"\d", v)
@@ -181,7 +176,7 @@ def find_random_key(text: str) -> Iterator[Span]:
             yield m.span()
 
 
-# --- Adresse IP : IPv4 et IPv6 ----------------------------------------------------------------
+# Adresse IP : IPv4 et IPv6
 
 OCTET = r"(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)"
 IPV4 = re.compile(rf"(?<![\d.]){OCTET}(?:\.{OCTET}){{3}}(?!\d|\.\d)")
@@ -199,7 +194,7 @@ def find_ip(text: str) -> Iterator[Span]:
             yield m.span()
 
 
-# --- Passeport et code PIN : un nombre précédé d'un mot-clé -----------------------------------
+# Passeport et code PIN : un nombre précédé d'un mot-clé
 
 PASSEPORT_MOT = re.compile(r"\b(?:passeports?|passport)\b", re.IGNORECASE)
 PASSEPORT = re.compile(r"(?<!\w)(?=[A-Z0-9]*\d)[A-Z0-9]{6,9}(?!\w)")
@@ -224,7 +219,7 @@ def find_pin(text: str) -> Iterator[Span]:
     yield from _after_keyword(text, PIN_MOT, PIN, 30)
 
 
-# --- Mot de passe : le premier mot qui en a l'air, juste après le mot-clé ---------------------
+# Mot de passe : le premier mot qui en a l'air, juste après le mot-clé
 
 MDP_MOT = re.compile(r"\b(?:mots? de passe|mdp|password|passwd|pwd)\b", re.IGNORECASE)
 DATE = re.compile(r"\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}")
@@ -254,11 +249,10 @@ def find_password(text: str) -> Iterator[Span]:
                 break
 
 
-# --- Le détecteur -----------------------------------------------------------------------------
+# Le détecteur
 
-# De la règle la plus sûre à la moins sûre. Un IBAN contient des suites de chiffres qui
-# peuvent passer le contrôle de Luhn : il passe donc avant la carte. Un e-mail placé après
-# « mot de passe » reste un e-mail.
+# De la plus sûre à la moins sûre : en cas de chevauchement, la première gagne.
+# L'IBAN passe avant la carte, car ses chiffres peuvent passer Luhn.
 RULES: list[tuple[str, Callable[[str], Iterator[Span]]]] = [
     ("IBAN", find_iban),
     ("CARTE_BANCAIRE", find_card),

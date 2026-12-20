@@ -1,7 +1,6 @@
 """Tests du détecteur à règles (K4).
 
-Les exemples sont écrits ici, exprès : le test manuel (scripts/data/manual_test.py) sert à
-évaluer les règles, il ne doit pas servir à les régler. Chaque catégorie a ses pièges.
+Exemples écrits ici exprès : le test manuel sert à évaluer les règles, pas à les régler.
 """
 
 import pytest
@@ -67,8 +66,8 @@ def test_ignore_les_pieges(texte):
 
 
 def test_somme_de_controle_fausse_pas_une_adresse_crypto():
-    # Un caractère changé : ce n'est plus une adresse Bitcoin valide. La chaîne reste masquée
-    # comme clé aléatoire, ce qui va dans le sens du rappel (NF4), mais pas comme CRYPTO.
+    # un caractère changé : plus une adresse valide. Masquée quand même en clé
+    # aléatoire (rappel d'abord, NF4), mais pas en CRYPTO.
     assert trouve("Don : 1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN3") == [
         ("CLE_API", "1BvBMSEYstWetqTFn5Au4m4GFg7xJaNVN3")]
 
