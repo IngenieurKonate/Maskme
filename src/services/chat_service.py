@@ -15,11 +15,14 @@ DEFAULT_BASE_URL = "https://api.mistral.ai/v1"
 TIMEOUT_S = 60
 
 # Sans cette consigne, le LLM réécrit parfois [NOM_1] en vrai prénom,
-# et le démasquage ne retrouve plus rien.
+# et le démasquage ne retrouve plus rien. Pas d'exemple comme [IBAN_1] ici :
+# Mistral le reprenait pour boucher un trou (« votre compte [IBAN_1] »).
 SYSTEM_PROMPT = (
     "Certaines informations personnelles de la conversation ont été remplacées par des "
-    "étiquettes comme [NOM_1], [EMAIL_1] ou [IBAN_1]. Quand tu en as besoin, recopie ces "
-    "étiquettes exactement, crochets compris. Ne cherche jamais à deviner ce qu'elles cachent."
+    "étiquettes de la forme [CATEGORIE_N]. Quand tu en as besoin, recopie ces étiquettes "
+    "exactement, crochets compris. Ne cherche jamais à deviner ce qu'elles cachent. "
+    "N'invente jamais d'étiquette qui n'apparaît pas dans la conversation : pour une "
+    "information qui manque, écris « (à compléter) »."
 )
 
 
@@ -52,7 +55,14 @@ def send_message(messages: list[dict[str, str]], client: httpx.Client | None = N
                   "messages": [{"role": "system", "content": SYSTEM_PROMPT}, *messages]},
         )
         reponse.raise_for_status()
-        return reponse.json()["choices"][0]["message"]["content"]
+        contenu = reponse.json()["choices"][0]["message"]["content"]
+        # les modèles qui « réfléchissent » (mistral-large) renvoient des morceaux :
+        # on garde le texte, pas la réflexion
+        if isinstance(contenu, list):
+            contenu = "".join(p["text"] for p in contenu if p.get("type") == "text")
+        if not isinstance(contenu, str):
+            raise TypeError(type(contenu).__name__)
+        return contenu
     except httpx.HTTPStatusError as erreur:
         raise ChatError(f"Le LLM a refusé la requête (code {erreur.response.status_code}).") from erreur
     except httpx.HTTPError as erreur:

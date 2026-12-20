@@ -38,6 +38,15 @@ def test_envoie_l_historique_masque_et_rend_la_reponse(config):
     assert recu["corps"]["messages"][1:] == historique
 
 
+def test_modele_qui_reflechit_seul_le_texte_est_garde(config):
+    # mistral-large renvoie sa réflexion puis son texte, en morceaux
+    morceaux = [{"type": "thinking", "thinking": [{"type": "text", "text": "je réfléchis"}]},
+                {"type": "text", "text": "Bonjour "}, {"type": "text", "text": "[NOM_1]"}]
+    client = faux_client(lambda requete: httpx.Response(
+        200, json={"choices": [{"message": {"content": morceaux}}]}))
+    assert send_message([{"role": "user", "content": "Je suis [NOM_1]."}], client=client) == "Bonjour [NOM_1]"
+
+
 def test_sans_configuration(monkeypatch):
     monkeypatch.delenv("LLM_API_KEY", raising=False)
     monkeypatch.setenv("LLM_MODEL", "modele-test")

@@ -532,7 +532,8 @@ async function demanderReponse() {
   dessinerFil();
 }
 
-// Mistral répond en Markdown : on rend le gras, les titres et les puces, rien d'autre.
+// Mistral répond en Markdown : on rend le gras, les titres et les puces, et on retire
+// les lignes de séparation (---). Rien d'autre.
 // Une étiquette peut être entourée de ** : chaque étiquette devient un caractère
 // réservé (zone privée Unicode), on lit le Markdown sur la réponse entière, puis on
 // remet les étiquettes à leur place. Jamais d'innerHTML : le texte du LLM reste du texte.
@@ -541,11 +542,13 @@ const RESERVE = 0xE000;
 function markdown(segments, noeudEtiquette) {
   const brut = segments.map((s, i) => (s.tag ? String.fromCharCode(RESERVE + i) : s.text)).join("");
   const lignes = brut.split("\n").map((ligne) => {
+    if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(ligne)) return "";
     const titre = ligne.match(/^\s*#{1,6}\s+(.*)$/);
     if (titre) return `**${titre[1].replace(/\*\*/g, "")}**`;
     return ligne.replace(/^(\s*)[-*]\s+/, "$1• ");
   });
-  const morceaux = lignes.join("\n").split(/\*\*(.+?)\*\*/s);
+  // une séparation retirée laisse des lignes vides en trop : deux au plus
+  const morceaux = lignes.join("\n").replace(/\n{3,}/g, "\n\n").split(/\*\*(.+?)\*\*/s);
   // split avec un groupe : les morceaux impairs sont ceux qui étaient entre **
   return morceaux.flatMap((texte, rang) => {
     const noeuds = texte.split(/([\uE000-\uF8FF])/).filter(Boolean).map((c) => {
