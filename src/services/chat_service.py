@@ -1,13 +1,7 @@
-"""Envoi de la conversation masquée au LLM externe (tâche K3, PRD 12.6).
+"""Envoi de la conversation masquée au LLM (K3).
 
-Le service parle le format « chat completions » d'OpenAI, que suivent aussi Mistral, Groq,
-Gemini, OpenRouter ou Ollama : on change de fournisseur dans .env, sans toucher au code.
-
-    LLM_BASE_URL=https://api.mistral.ai/v1
-    LLM_MODEL=mistral-small-latest
-    LLM_API_KEY=...
-
-Ce module ne reçoit que des textes déjà masqués. C'est le seul qui sort de l'ordinateur.
+Format OpenAI, donc Mistral, Groq, Gemini ou OpenAI au choix : le fournisseur se règle
+dans .env (LLM_BASE_URL, LLM_MODEL, LLM_API_KEY).
 """
 
 import os
@@ -20,8 +14,8 @@ load_dotenv()
 DEFAULT_BASE_URL = "https://api.mistral.ai/v1"
 TIMEOUT_S = 60
 
-# Sans cette consigne, un LLM a tendance à « corriger » [NOM_1] en un vrai prénom ou à
-# changer son format. Le démasquage ne retrouverait plus la valeur.
+# Sans cette consigne, le LLM réécrit parfois [NOM_1] en vrai prénom,
+# et le démasquage ne retrouve plus rien.
 SYSTEM_PROMPT = (
     "Certaines informations personnelles de la conversation ont été remplacées par des "
     "étiquettes comme [NOM_1], [EMAIL_1] ou [IBAN_1]. Quand tu en as besoin, recopie ces "
@@ -41,7 +35,7 @@ def send_message(messages: list[dict[str, str]], client: httpx.Client | None = N
     """Envoie l'historique masqué au LLM et retourne sa réponse.
 
     messages : [{"role": "user" | "assistant", "content": "..."}]
-    client : pour les tests ; par défaut, un client HTTP ordinaire.
+    client : remplacé par un faux dans les tests.
     """
     api_key = os.getenv("LLM_API_KEY")
     model = os.getenv("LLM_MODEL")

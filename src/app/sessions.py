@@ -1,8 +1,6 @@
-"""État des deux modes de l'application : un document, une conversation.
+"""État des deux modes : le document en cours et la conversation.
 
-Tout reste dans le processus Python, sur l'ordinateur : le texte original et la table de
-correspondance ne passent jamais par le service de chat. Le navigateur, lui aussi local,
-reçoit seulement ce qu'il doit afficher.
+Tout reste dans le processus Python ; le navigateur ne reçoit que ce qu'il affiche.
 """
 
 import re
@@ -16,8 +14,8 @@ from src.services.anonymisation_service import (
     tag_entities,
 )
 
-# Catégorie d'un mot masqué à la main. Le cas type des maquettes est un prénom oublié
-# (Inès devient [NOM_3]) ; une catégorie à part ajouterait une 14e catégorie absente du PRD.
+# Un mot masqué à la main devient NOM : le cas type est un prénom oublié,
+# et ça évite une 14e catégorie hors PRD.
 MANUAL_LABEL = "NOM"
 
 
@@ -58,7 +56,7 @@ class Document:
             raise ValueError("Cette sélection touche une donnée déjà repérée.")
 
         valeur = self.text[start:end]
-        # Laisser les autres occurrences visibles serait une fuite : on les masque toutes.
+        # les autres occurrences resteraient visibles : on les masque toutes
         nouvelles = [
             Entity(m.start(), m.end(), MANUAL_LABEL, m.group(), 1.0)
             for m in re.finditer(rf"(?<!\w){re.escape(valeur)}(?!\w)", self.text, re.IGNORECASE)
@@ -111,8 +109,8 @@ class Conversation:
         self.history.append({"role": "assistant", "content": reponse})
 
     def view(self) -> dict:
-        # Les étiquettes sont remplacées par leurs valeurs ici, sur l'ordinateur (PRD F7) :
-        # chaque morceau garde les deux, pour la vue normale et pour « Ce que voit le LLM ».
+        # Démasquage (F7) : chaque morceau garde étiquette et valeur,
+        # pour la vue normale comme pour « Ce que voit le LLM ».
         return {"messages": [{"role": m["role"], "segments": split_tags(m["content"], self.session)}
                              for m in self.history],
                 "waiting": self.waiting}

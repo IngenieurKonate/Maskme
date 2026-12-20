@@ -1,12 +1,10 @@
-// Maskme : la page. Elle affiche et transmet les gestes de l'utilisateur ; la détection,
-// les étiquettes et la table de correspondance restent dans le serveur Python local.
+// La page affiche et transmet les gestes. Détection et étiquettes : côté serveur.
 "use strict";
 
 const $ = (id) => document.getElementById(id);
 const app = $("app");
 let mode = "document";
 
-// --- Outils -------------------------------------------------------------------------------
 
 async function api(method, path, body) {
   const options = { method, headers: {} };
@@ -48,10 +46,9 @@ function toast(texte) {
   minuteurToast = setTimeout(() => { t.hidden = true; }, 1800);
 }
 
-// Une même valeur, malgré les majuscules ou les espaces en trop (comme côté Python)
+// même normalisation que côté Python
 const norm = (v) => v.split(/\s+/).filter(Boolean).join(" ").toLowerCase();
 
-// --- Sélecteur de mode ----------------------------------------------------------------------
 
 function changerMode(nouveau) {
   mode = nouveau;
@@ -69,9 +66,7 @@ document.querySelectorAll(".segment").forEach((b) => {
   b.addEventListener("click", () => changerMode(b.dataset.mode));
 });
 
-// ============================================================================================
 // Mode Document
-// ============================================================================================
 
 const original = $("original");
 const masquee = $("masquee");
@@ -88,7 +83,7 @@ function montrerVide(titre = "Collez un texte, ou déposez un fichier", indicati
 }
 
 function montrerEnCours(texte) {
-  // Le texte s'affiche tout de suite ; la version masquée reste pâle jusqu'à la réponse.
+  // le texte s'affiche tout de suite, la version masquée reste pâle en attendant
   $("doc-vide").hidden = true;
   $("doc-relecture").hidden = false;
   original.textContent = texte;
@@ -124,7 +119,7 @@ async function masquerFichier(fichier) {
   }
 }
 
-// Découpe le texte en morceaux : le texte ordinaire, et une fabrique pour chaque entité.
+// texte découpé autour des entités ; `entite` fabrique le rendu de chacune
 function morceaux(vue, entite) {
   const sortie = [];
   let position = 0;
@@ -143,7 +138,7 @@ function afficher(vue, anime = false) {
   $("doc-relecture").hidden = false;
   masquee.classList.remove("en-cours");
 
-  // À gauche, les données en ambre. Un clic les laisse en clair.
+  // gauche : données en ambre, un clic les laisse en clair
   original.replaceChildren(...morceaux(vue, (e, valeur) => {
     const s = el("span", "expose" + (e.kept ? " laisse" : "") + (anime ? " eteint" : ""), valeur);
     s.dataset.tag = e.tag;
@@ -151,18 +146,18 @@ function afficher(vue, anime = false) {
     return s;
   }));
 
-  // À droite, les étiquettes, qui arrivent l'une après l'autre (110 ms d'écart).
+  // droite : étiquettes en cascade, 110 ms d'écart
   let rang = 0;
   masquee.replaceChildren(...morceaux(vue, (e, valeur) => {
     if (e.kept) return document.createTextNode(valeur);
     const s = el("span", "etiquette" + (anime ? " entre" : ""), e.tag);
-    s.dataset.tip = valeur; // à l'écran seulement : le texte copié garde l'étiquette
+    s.dataset.tip = valeur; // à l'écran seulement, la copie garde l'étiquette
     if (anime) s.style.animationDelay = `${rang++ * 110}ms`;
     return s;
   }));
 
   if (anime) {
-    // Deux images plus tard : le navigateur a dessiné l'état éteint, la transition peut jouer.
+    // deux frames plus tard, pour que la transition parte de l'état éteint
     requestAnimationFrame(() => requestAnimationFrame(() => {
       original.querySelectorAll(".eteint").forEach((s) => s.classList.remove("eteint"));
     }));
@@ -203,7 +198,7 @@ function afficherDecompte(vue) {
   zone.replaceChildren(bouton);
 }
 
-// La liste des données (exigence F5) : chaque ligne permet le geste inverse.
+// liste des données (F5), avec le geste inverse sur chaque ligne
 function afficherDetail(vue) {
   const detail = $("detail");
   const masquees = vue.rows.filter((r) => !r.kept);
@@ -255,14 +250,14 @@ original.addEventListener("click", (evt) => {
   if (donnee && window.getSelection().isCollapsed) basculer(donnee.dataset.tag);
 });
 
-// Masquer un mot oublié : on le sélectionne, un bouton « Masquer » apparaît au-dessus.
+// masquage à la main : sélection, puis bouton « Masquer » au-dessus
 function selectionDansOriginal() {
   const selection = window.getSelection();
   if (!selection.rangeCount || selection.isCollapsed) return null;
   const zone = selection.getRangeAt(0);
   if (!original.contains(zone.startContainer) || !original.contains(zone.endContainer)) return null;
-  // Le texte affiché à gauche est exactement le texte original : la longueur de ce qui précède
-  // la sélection donne donc sa position dans le texte.
+  // la colonne de gauche contient exactement le texte original,
+  // donc la longueur de ce qui précède = position dans le texte
   const avant = document.createRange();
   avant.setStart(original, 0);
   avant.setEnd(zone.startContainer, zone.startOffset);
@@ -285,7 +280,7 @@ document.addEventListener("selectionchange", () => {
   if (window.getSelection().isCollapsed) $("masquer-selection").hidden = true;
 });
 
-// mousedown et non click : sinon la sélection disparaît avant qu'on ait pu la lire
+// mousedown, pas click : sinon la sélection a disparu avant qu'on la lise
 $("masquer-selection").addEventListener("mousedown", async (evt) => {
   evt.preventDefault();
   const s = selectionDansOriginal();
@@ -317,7 +312,7 @@ $("effacer").addEventListener("click", async () => {
   montrerVide();
 });
 
-// Coller : le masquage part tout seul, sans bouton « Masquer ».
+// coller suffit, pas de bouton « Masquer »
 document.addEventListener("paste", (evt) => {
   if (mode !== "document" || $("doc-vide").hidden) return;
   const fichier = evt.clipboardData.files[0];
@@ -338,8 +333,8 @@ $("fichier").addEventListener("change", () => {
   if (fichier) masquerFichier(fichier);
 });
 
-// Glisser-déposer : la zone passe à l'indigo pendant le survol.
-let profondeur = 0; // dragenter et dragleave arrivent aussi pour chaque élément intérieur
+// glisser-déposer
+let profondeur = 0; // dragenter/dragleave arrivent aussi pour les enfants
 let avantGlisser = null;
 const porteDesFichiers = (evt) => [...evt.dataTransfer.types].includes("Files");
 
@@ -376,7 +371,7 @@ $("document").addEventListener("drop", (evt) => {
   const fichier = evt.dataTransfer.files[0];
   if (fichier) masquerFichier(fichier);
 });
-// Un fichier lâché à côté ne doit pas remplacer la page
+// un fichier lâché à côté ne doit pas remplacer la page
 window.addEventListener("dragover", (evt) => evt.preventDefault());
 window.addEventListener("drop", (evt) => evt.preventDefault());
 
@@ -387,9 +382,7 @@ document.addEventListener("click", (evt) => {
   }
 });
 
-// ============================================================================================
 // Mode Conversation
-// ============================================================================================
 
 const champ = $("message");
 const miroir = $("miroir");
@@ -402,8 +395,7 @@ let echec = null;
 let vueLlm = false;
 let altTenu = false;
 
-// Après une frappe, les positions repérées plus loin dans le texte se décalent : on les
-// recale sans attendre le serveur, pour que l'ambre ne saute pas d'un mot à l'autre.
+// recale l'ambre après une frappe, sans attendre le serveur
 function recaler(ancien, nouveau, entites) {
   let debut = 0;
   while (debut < ancien.length && debut < nouveau.length && ancien[debut] === nouveau[debut]) debut++;
@@ -426,7 +418,7 @@ function dessinerMiroir() {
     sortie.push(el("span", "expose" + (enClair.has(norm(e.text)) ? " laisse" : ""), texte.slice(e.start, e.end)));
     position = e.end;
   });
-  // Le caractère invisible garde la dernière ligne vide à la même hauteur que dans le champ
+  // \u200b : garde la hauteur d'une dernière ligne vide
   sortie.push(document.createTextNode(texte.slice(position) + "\u200b"));
   miroir.replaceChildren(...sortie);
   miroir.scrollTop = champ.scrollTop;
@@ -463,12 +455,12 @@ function planifierReperage() {
     if (!texte.trim()) return;
     try {
       const { entities } = await api("POST", "/api/conversation/preview", { text: texte });
-      if (champ.value === texte) { // le texte n'a pas bougé pendant la détection
+      if (champ.value === texte) { // sinon la réponse est périmée
         brouillon = { text: texte, entities };
         dessinerMiroir();
       }
     } catch (erreur) {
-      // Pas d'ambre pour cette fois : à l'envoi, le serveur détecte de toute façon à nouveau.
+      // pas grave : le serveur redétecte à l'envoi
     }
   }, 250);
 }
@@ -482,7 +474,7 @@ champ.addEventListener("input", () => {
 });
 champ.addEventListener("scroll", () => { miroir.scrollTop = champ.scrollTop; });
 
-// Un clic sur une donnée en ambre la laisse en clair (un second clic la masque de nouveau).
+// clic sur l'ambre : laisser en clair, ou masquer de nouveau
 champ.addEventListener("click", () => {
   if (champ.selectionStart !== champ.selectionEnd) return;
   const i = champ.selectionStart;
@@ -508,7 +500,7 @@ async function envoyer() {
   occupe = true;
   majEnvoi();
   try {
-    // 1. Le message est masqué et ajouté au fil : il s'affiche, protégé, pendant l'attente.
+    // d'abord le message masqué, affiché pendant l'attente
     conversation = await api("POST", "/api/conversation/messages", { text: texte, kept: gardees });
   } catch (erreur) {
     occupe = false;
@@ -521,7 +513,7 @@ async function envoyer() {
   enClair = new Set();
   dessinerMiroir();
   ajusterHauteur();
-  await demanderReponse(); // 2. puis on demande la réponse
+  await demanderReponse();
 }
 
 async function demanderReponse() {
@@ -531,7 +523,7 @@ async function demanderReponse() {
   try {
     conversation = await api("POST", "/api/conversation/reply");
   } catch (erreur) {
-    // LLM non configuré : on dit quoi faire. Sinon, une phrase calme et une seule action.
+    // 503 = LLM non configuré : on dit quoi faire
     echec = erreur.status === 503 ? messageDe(erreur)
       : "Le LLM n'a pas répondu. Votre message masqué est prêt à repartir.";
   }
@@ -555,7 +547,7 @@ function dessinerFil() {
     const contenu = m.segments.map((s) => {
       if (!s.tag) return document.createTextNode(s.text);
       if (vue) return el("span", "etiquette", s.tag);
-      // Vue normale : la vraie valeur, remise en place sur l'ordinateur ; le survol montre l'étiquette.
+      // vue normale : la vraie valeur, l'étiquette au survol
       const v = el("span", "protege", s.value);
       v.dataset.tip = s.tag;
       return v;
@@ -595,7 +587,7 @@ $("vue-llm").addEventListener("click", () => {
   dessinerFil();
 });
 
-// Touche ⌥ (Alt) maintenue : la vue du LLM, le temps de l'appui.
+// ⌥ maintenue : vue du LLM le temps de l'appui
 window.addEventListener("keydown", (evt) => {
   if (evt.key === "Alt" && mode === "conversation" && !altTenu) {
     evt.preventDefault();
@@ -622,13 +614,13 @@ window.addEventListener("blur", () => {
 });
 
 $("nouvelle").addEventListener("click", async () => {
-  conversation = await api("POST", "/api/conversation/new"); // la numérotation repart de 1
+  conversation = await api("POST", "/api/conversation/new"); // numérotation remise à zéro
   echec = null;
   dessinerFil();
   champ.focus();
 });
 
-// Au chargement : reprendre la conversation en cours, si la page a été rechargée.
+// page rechargée : on reprend la conversation en cours
 api("GET", "/api/conversation").then((c) => {
   conversation = c;
   dessinerFil();

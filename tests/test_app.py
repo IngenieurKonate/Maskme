@@ -1,7 +1,6 @@
-"""Tests de l'application : les deux modes, de bout en bout, avec les règles et un faux LLM.
+"""Parcours complet des deux modes, avec les règles et un faux LLM.
 
-Le vrai modèle n'est pas chargé (trop lent pour des tests) : le détecteur à règles suffit
-à vérifier tout le parcours, puisque l'application ne dépend que de detect().
+Le vrai modèle est trop lent à charger pour des tests ; l'appli ne dépend que de detect().
 """
 
 import pytest
@@ -45,7 +44,7 @@ def test_page_et_hote_refuse(client):
     assert client.get("/", headers={"host": "exemple.com"}).status_code == 400
 
 
-# --- Mode Document ---
+# Mode Document
 
 def test_masquage_d_un_texte(client):
     vue = client.post("/api/document", json={"text": TEXTE}).json()
@@ -95,7 +94,7 @@ def test_effacer(client):
     assert client.post("/api/document/toggle", json={"tag": "[IBAN_1]"}).status_code == 404
 
 
-# --- Mode Conversation ---
+# Mode Conversation
 
 def test_le_llm_ne_recoit_que_des_etiquettes(client, llm):
     client.post("/api/conversation/messages", json={"text": TEXTE})
