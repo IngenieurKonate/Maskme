@@ -67,7 +67,7 @@ Le texte original ne quitte jamais l'ordinateur. Seule la version masquée est e
 
 - Entrée : texte collé, fichier `.txt` ou fichier `.pdf` (PDF avec texte sélectionnable).
 - Exécution du modèle en local, sur CPU.
-- Application web Streamlit avec deux pages : **Masquage** et **Chat**.
+- Application web locale (serveur FastAPI et page HTML/CSS/JS) avec deux pages : **Masquage** et **Chat**.
 
 ### Exclu
 
@@ -87,7 +87,7 @@ Le texte original ne quitte jamais l'ordinateur. Seule la version masquée est e
 | F5 | **Page Masquage** : coller un texte ou charger un `.txt` / `.pdf`, afficher le texte masqué et les entités détectées, puis copier ou télécharger le résultat. |
 | F6 | **Page Chat** : chaque message est masqué localement avant l'envoi au LLM. La numérotation reste cohérente sur toute la conversation. |
 | F7 | **Démasquage** : la réponse du LLM est affichée avec les vraies valeurs, remplacées localement à partir de la table de correspondance. |
-| F8 | Le LLM utilisé par le chat est configurable via `.env` (`LLM_API_KEY`, `LLM_MODEL`). |
+| F8 | Le LLM utilisé par le chat est configurable via `.env` (`LLM_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL`), avec n'importe quel fournisseur compatible avec le format OpenAI. |
 
 ## 6. Exigences non fonctionnelles
 
@@ -183,7 +183,7 @@ Un petit **jeu de test manuel** de textes réalistes (noms africains et françai
 2. Deux modèles entraînés sur le Drive (`models/baseline/`, `models/main_model/`).
 3. Notebooks `00` à `04` exécutés : exploration, préparation, baseline, modèle principal, comparaison.
 4. Rapports de métriques et figures dans `reports/`.
-5. Application Streamlit fonctionnelle (Masquage + Chat).
+5. Application web fonctionnelle (Masquage + Chat).
 6. Tests unitaires dans `tests/`.
 7. Documentation : `README.md`, `docs/PRD.md`, `docs/collaboration.md`.
 8. Rapport complet du projet
@@ -213,7 +213,7 @@ Un petit **jeu de test manuel** de textes réalistes (noms africains et françai
 - `scripts/models/main_model/train.py` et `configs/main_model.yaml` : entraînement du modèle principal.
 - `scripts/data/` : chargement, nettoyage, découpage, test manuel et alignement BIO (`encode_example`, `encode_examples`), testés par `tests/test_data.py`.
 - Notebooks `00` à `04` avec la cellule de configuration local / Colab.
-- Squelette de l'application Streamlit (`src/app/`).
+- Squelette de l'application web (`src/app/`).
 - Dépendances (`requirements.txt`, `requirements_dev.txt`) et `pyproject.toml`.
 
 ### À faire
@@ -466,7 +466,7 @@ def deanonymise(text: str, session: AnonymisationSession) -> str:
 ```
 
 - Une même valeur (sans tenir compte des majuscules ni des espaces en trop) reçoit toujours la même étiquette.
-- Dans la page Chat, une seule session est conservée pendant toute la conversation (`st.session_state`), ce qui garde la numérotation cohérente d'un message à l'autre.
+- Dans la page Chat, une seule session est conservée pendant toute la conversation (en mémoire, dans le serveur local), ce qui garde la numérotation cohérente d'un message à l'autre.
 - La session reste en mémoire locale et n'est jamais envoyée au LLM.
 
 **Lecture de fichiers** (`src/services/file_reader_service.py`) :
@@ -486,7 +486,7 @@ def send_message(messages: list[dict[str, str]]) -> str:
     messages : [{"role": "user" | "assistant", "content": "..."}]"""
 ```
 
-- La configuration est lue dans `.env` : `LLM_API_KEY`, `LLM_MODEL`.
+- La configuration est lue dans `.env` : `LLM_API_KEY`, `LLM_MODEL`, `LLM_BASE_URL` (format OpenAI, par défaut Mistral).
 - Le service ne reçoit **que des textes déjà masqués**. L'historique envoyé au LLM contient les versions masquées des messages et des réponses.
 
 **Flux de la page Chat**

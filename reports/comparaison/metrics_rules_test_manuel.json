@@ -1,0 +1,85 @@
+{
+  "model": "rules",
+  "split": "test_manuel",
+  "global": {
+    "precision": 0.9891,
+    "recall": 1.0,
+    "f1": 0.9945,
+    "masking_recall": 1.0,
+    "support": 91
+  },
+  "per_category": {
+    "IBAN": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "masking_recall": 1.0,
+      "support": 11
+    },
+    "CARTE_BANCAIRE": {
+      "precision": 0.9091,
+      "recall": 1.0,
+      "f1": 0.9524,
+      "masking_recall": 1.0,
+      "support": 10
+    },
+    "IP": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "masking_recall": 1.0,
+      "support": 10
+    },
+    "CLE_API": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "masking_recall": 1.0,
+      "support": 10
+    },
+    "CRYPTO": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "masking_recall": 1.0,
+      "support": 10
+    },
+    "PIN": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "masking_recall": 1.0,
+      "support": 10
+    },
+    "PASSEPORT": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "masking_recall": 1.0,
+      "support": 10
+    },
+    "MOT_DE_PASSE": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "masking_recall": 1.0,
+      "support": 10
+    },
+    "EMAIL": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "masking_recall": 1.0,
+      "support": 10
+    }
+  },
+  "per_source": {
+    "manuel": {
+      "precision": 0.9891,
+      "recall": 1.0,
+      "f1": 0.9945,
+      "masking_recall": 1.0,
+      "support": 91
+    }
+  }
+}

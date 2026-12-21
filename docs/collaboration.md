@@ -17,7 +17,7 @@ Le besoin et le périmètre du projet sont décrits dans [PRD.md](PRD.md). Le co
 | Membre | Responsabilités | Branches |
 |---|---|---|
 | **Bachirou** | Préparation des données, modèle principal, métriques et performances CPU du modèle principal, code d'évaluation commun, détecteur CamemBERT | `feature/data-preparation`, `feature/main-model` |
-| **Karamo** | Modèle baseline, métriques et performances CPU de la baseline, détecteur à règles et détecteur combiné, application web (services + Streamlit), choix du LLM | `feature/baseline_model`, `feature/app` |
+| **Karamo** | Modèle baseline, métriques et performances CPU de la baseline, détecteur à règles et détecteur combiné, application web (services + interface FastAPI), choix du LLM | `feature/baseline_model`, `feature/app` |
 
 ---
 
@@ -47,7 +47,7 @@ Le besoin et le périmètre du projet sont décrits dans [PRD.md](PRD.md). Le co
 | K1 | Service d'anonymisation : masquage numéroté et démasquage (voir [PRD 12.6](PRD.md#126-services-de-lapplication)) | `src/services/anonymisation_service.py` | `feature/app` |
 | K2 | Lecture des fichiers `.txt` et `.pdf` | `src/services/file_reader_service.py` | `feature/app` |
 | K3 | Choix du LLM, service d'envoi des messages, ajout du client dans `requirements.txt` | `src/services/chat_service.py` | `feature/app` |
-| K4 | Détecteur à règles `RulesDetector` (7 catégories + 2 : mots de passe et e-mails, voir [PRD 12.4](PRD.md#124-interface-de-détection)), puis page Masquage et page Chat, d'abord avec ce seul détecteur | `src/models/rules_detector.py`, `src/app/app.py`, `src/app/pages/` | `feature/app` |
+| K4 | Détecteur à règles `RulesDetector` (7 catégories + 2 : mots de passe et e-mails, voir [PRD 12.4](PRD.md#124-interface-de-détection)), puis page Masquage et page Chat, d'abord avec ce seul détecteur | `src/models/rules_detector.py`, `src/app/server.py`, `src/app/static/` | `feature/app` |
 | K5 | Entraînement de la baseline (encodeur gelé, tête entraînée) | `scripts/models/baseline_model/train.py`, `configs/baseline_model.yaml`, `notebooks/02_baseline_model.ipynb` | `feature/baseline_model` |
 | K6 | Métriques et performances CPU de la baseline | `reports/baseline_model/` | `feature/baseline_model` |
 | K7 | Détecteur combiné `CombinedDetector` (modèle + règles, la règle l'emporte en cas de chevauchement), branché dans l'application. Évaluation des règles sur le test manuel et de nouveaux exemples | `src/models/combined_detector.py`, `src/app/`, `reports/comparaison/metrics_rules_test_manuel.json` | `feature/app` |
@@ -290,7 +290,7 @@ Chaque fichier a un responsable. On ne modifie que ses propres fichiers. Pour un
 
 | Dépôt GitHub | Drive |
 |---|---|
-| `src/app/` (`app.py`, `pages/`) | `models/baseline/` |
+| `src/app/` (serveur FastAPI, page web) | `models/baseline/` |
 | `src/models/rules_detector.py`, `src/models/combined_detector.py` | |
 | `src/services/` (anonymisation, lecture de fichiers, chat) | `reports/baseline_model/` |
 | `scripts/models/baseline_model/` | |
