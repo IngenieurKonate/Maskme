@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maskme</title>
+<link rel="icon" href="/static/icone.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app" id="app" data-mode="document">
+
+  <header class="haut">
+    <img src="/static/logo.svg" alt="Maskme" class="logo">
+    <div class="selecteur" role="group" aria-label="Mode">
+      <button class="segment" data-mode="document" aria-pressed="true">Document</button>
+      <button class="segment" data-mode="conversation" aria-pressed="false">Conversation</button>
+    </div>
+    <div class="haut-droite">
+      <button class="bascule" id="vue-llm" role="switch" aria-checked="false"><i aria-hidden="true"></i>Ce que voit le LLM</button>
+      <span class="separateur" aria-hidden="true"></span>
+      <button class="bouton-fantome" id="nouvelle">
+        <svg aria-hidden="true" width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 2.5H3.5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-3"/><path d="M10.6 1.9a1.1 1.1 0 0 1 1.5 1.5L7.4 8.1 5.5 8.5l.4-1.9z"/></svg>
+        Nouvelle conversation
+      </button>
+    </div>
+  </header>
+
+  <!-- Mode Document -->
+  <section class="mode" id="document">
+    <main class="depot-cadre" id="doc-vide">
+      <button class="depot" id="depot">
+        <span class="titre" id="depot-titre">Collez un texte, ou déposez un fichier</span>
+        <span class="indication" id="depot-indication">.txt ou .pdf</span>
+      </button>
+      <input type="file" id="fichier" accept=".txt,.pdf" hidden>
+    </main>
+
+    <div class="relecture" id="doc-relecture" hidden>
+      <main class="colonnes">
+        <section class="colonne">
+          <div class="entete">
+            <h2>Original</h2>
+            <button class="effacer" id="effacer">
+              <svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2 2l6 6M8 2 2 8"/></svg>
+              Effacer
+            </button>
+          </div>
+          <p class="lecture original" id="original"></p>
+        </section>
+        <section class="colonne">
+          <div class="entete"><h2>Version masquée</h2></div>
+          <p class="lecture masquee" id="masquee"></p>
+        </section>
+      </main>
+      <footer class="barre">
+        <div class="decompte" id="decompte"></div>
+        <div class="actions">
+          <button class="bouton" id="telecharger">Télécharger</button>
+          <button class="bouton principal" id="copier">Copier le texte masqué</button>
+        </div>
+      </footer>
+      <div class="detail" id="detail" role="dialog" aria-label="Données détectées" hidden></div>
+    </div>
+
+    <button class="masquer-selection" id="masquer-selection" hidden>Masquer</button>
+  </section>
+
+  <!-- Mode Conversation -->
+  <section class="mode" id="conversation" hidden>
+    <main class="fil" id="fil">
+      <div class="fil-vide" id="fil-vide">
+        <p class="titre">Écrivez comme d'habitude</p>
+        <p class="indication">Vos données personnelles s'allument avant l'envoi. Le LLM ne reçoit que des étiquettes.</p>
+      </div>
+      <div class="fil-messages" id="fil-messages"></div>
+    </main>
+    <div class="saisie-cadre">
+      <div class="saisie">
+        <div class="saisie-champ">
+          <div class="miroir" id="miroir" aria-hidden="true"></div>
+          <textarea id="message" rows="1" placeholder="Votre message" aria-label="Message"></textarea>
+        </div>
+        <button class="envoi" id="envoyer" aria-label="Envoyer" disabled>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5"/></svg>
+        </button>
+      </div>
+      <p class="saisie-indication" id="indication"></p>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>
