@@ -1,0 +1,64 @@
+{
+  "model": "baseline",
+  "split": "test_manuel",
+  "global": {
+    "precision": 0.2695,
+    "recall": 0.4,
+    "f1": 0.322,
+    "masking_recall": 0.7498,
+    "support": 95
+  },
+  "per_category": {
+    "NOM": {
+      "precision": 0.5273,
+      "recall": 0.6444,
+      "f1": 0.58,
+      "masking_recall": 0.9175,
+      "support": 45
+    },
+    "EMAIL": {
+      "precision": 0.0455,
+      "recall": 0.1,
+      "f1": 0.0625,
+      "masking_recall": 0.6884,
+      "support": 10
+    },
+    "TELEPHONE": {
+      "precision": 0.25,
+      "recall": 0.4,
+      "f1": 0.3077,
+      "masking_recall": 0.906,
+      "support": 10
+    },
+    "ADRESSE": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "masking_recall": 0.5802,
+      "support": 10
+    },
+    "DATE_NAISSANCE": {
+      "precision": 0.3333,
+      "recall": 0.4,
+      "f1": 0.3636,
+      "masking_recall": 0.74,
+      "support": 10
+    },
+    "MOT_DE_PASSE": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "masking_recall": 0.4434,
+      "support": 10
+    }
+  },
+  "per_source": {
+    "manuel": {
+      "precision": 0.2695,
+      "recall": 0.4,
+      "f1": 0.322,
+      "masking_recall": 0.7498,
+      "support": 95
+    }
+  }
+}
