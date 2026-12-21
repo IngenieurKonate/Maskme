@@ -1,0 +1,17 @@
+# Baseline : CamemBERT gelé, on n'entraîne que la tête (scripts/models/baseline_model/train.py)
+
+model_name: almanach/camembert-base
+freeze_encoder: true   # l'encodeur ne bouge pas
+
+# Comme le modèle principal, ne pas changer
+max_length: 512
+stride: 128
+
+# Entraînement
+learning_rate: 1.0e-3  # plus haut que le principal, seule la tête apprend (écrire 1.0e-3, pas 1e-3)
+batch_size: 16
+epochs: 5              # une époque va environ 3 fois plus vite, on garde la meilleure
+weight_decay: 0.01
+warmup_ratio: 0.1
+
+seed: 42               # comme le modèle principal

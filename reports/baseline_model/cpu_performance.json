@@ -1,0 +1,11 @@
+{
+  "model": "baseline",
+  "machine": "arm",
+  "latency_mean_ms": 21.65,
+  "latency_p95_ms": 50.75,
+  "throughput_texts_per_s": 46.19,
+  "memory_max_mb": 636.3,
+  "model_size_mb": 440.2,
+  "num_texts": 200,
+  "num_threads": 4
+}
