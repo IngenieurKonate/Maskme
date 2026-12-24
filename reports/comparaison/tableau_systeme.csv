@@ -1,0 +1,9 @@
+Jeu,Détecteur,Entités,Précision,Rappel,F1,Rappel de masquage
+Test (6 catégories),Modèle seul,5999,0.963,0.980,0.971,0.989
+Test (6 catégories),Système (modèle + règles),5999,0.949,0.979,0.964,0.990
+Test manuel (6 catégories),Modèle seul,95,0.849,0.884,0.866,0.923
+Test manuel (6 catégories),Système (modèle + règles),95,0.920,0.968,0.944,0.985
+Test manuel (13 catégories),Modèle seul : ne les cherche pas,,,,,
+Test manuel (13 catégories),Système (modèle + règles),166,0.948,0.982,0.965,0.993
+"Nouveaux exemples (mots de passe, e-mails)",Modèle seul,27,0.778,0.259,0.389,0.344
+"Nouveaux exemples (mots de passe, e-mails)",Système (modèle + règles),27,1.000,0.963,0.981,0.978
