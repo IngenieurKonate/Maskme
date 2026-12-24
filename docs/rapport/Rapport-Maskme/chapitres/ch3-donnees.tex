@@ -1,0 +1,222 @@
+% ============================================================
+% Chapitre 3 : Les données : exploration et préparation
+% Partie : Bachirou
+% Sources : notebooks 00_data_exploration et 01_data_preparation, scripts/data/
+% (loader.py, cleaning.py, splitting.py, manual_test.py, rules_test.py, alignment.py),
+% PRD sections 7.3 et 12.1 à 12.2.
+% Budget : 3 pages.
+% ============================================================
+\chapter{Les données : exploration et préparation}
+\label{chap:donnees}
+
+\introChapitre
+Un modèle de reconnaissance d'entités apprend ce que ses données lui montrent, y compris
+leurs erreurs. Ce chapitre présente les deux jeux de données retenus, ce que leur
+exploration a révélé, les règles de nettoyage qui en découlent, puis le découpage en
+ensembles d'entraînement, de validation et de test. Il décrit enfin le test manuel, écrit
+à la main pour évaluer le système sur des textes réalistes, et la conversion des
+annotations en étiquettes BIO.
+
+\section{Deux jeux de données synthétiques}
+\label{sec:jeux-donnees}
+
+Aucun corpus public de documents français réels annotés en données personnelles n'est
+disponible, et pour cause : il exposerait les personnes qu'il décrit. Nous utilisons donc
+les parties françaises de deux jeux synthétiques publiés sur Hugging Face
+(tableau~\ref{tab:jeux-donnees}). Leurs textes sont générés automatiquement, avec des
+valeurs fictives.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption[Les deux jeux de données]{Les deux jeux de données (parties françaises).}
+  \label{tab:jeux-donnees}
+  \begin{tabularx}{\textwidth}{|l|Y|Y|}
+    \hline
+    \entete & \textbf{AI4Privacy pii-masking-200k}~\cite{ai4privacy}
+      & \textbf{Gretel synthetic\_pii\_finance}~\cite{gretel} \\ \hline
+    Textes & 61~958 & 4~426 \\ \hline
+    Forme & Une ou deux phrases courtes, domaines variés
+      & Documents financiers complets : contrats, relevés, messages SWIFT, XML \\ \hline
+    Longueur médiane & 191 caractères & 1~297 caractères \\ \hline
+    Types d'étiquettes & 56 & 29 \\ \hline
+    Licence & Gratuite pour un usage individuel ou académique & Apache 2.0 \\ \hline
+  \end{tabularx}
+\end{table}
+
+Les deux sont gardés et mélangés. AI4Privacy apporte le volume. Gretel apporte ce qui
+manque au premier : des documents longs, des dates écrites à la française
+(« 1\textsuperscript{er} janvier 2023 ») et des téléphones en +33. Il ne représente que
+6,7~\% des textes, mais près de 30~\% du texte lu par le modèle, car ses documents sont
+environ six fois plus longs.
+
+\section{Ce que l'exploration a révélé}
+\label{sec:exploration}
+
+L'exploration (notebook \code{00\_data\_exploration}) a vérifié les annotations avant tout
+entraînement. Les positions d'AI4Privacy sont exactes : le texte compris entre le début
+et la fin annoncés est toujours la valeur annotée. Gretel, en revanche, annote souvent deux
+fois le même nom, avec et sans civilité (« Mme Dörthe Hesse-Losekann » et « Dörthe
+Hesse-Losekann »), soit 770 entités qui se chevauchent. Une portion de texte ne pouvant
+recevoir qu'une étiquette, ces cas doivent être résolus. Seuls 127 textes dépassent la
+limite de 512 tokens de CamemBERT, presque tous dans Gretel : ils seront découpés en
+passages (section~\ref{sec:alignement}).
+
+Plusieurs valeurs ne ressemblent pas à celles d'un vrai document
+(tableau~\ref{tab:qualite-donnees}). Ces constats ont fixé le partage du travail entre le
+modèle et les règles : une catégorie dont les valeurs d'entraînement sont fausses ne peut
+pas être apprise, mais elle peut être vérifiée par un calcul.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption[Problèmes repérés dans les données]{Problèmes repérés pendant l'exploration.}
+  \label{tab:qualite-donnees}
+  \begin{tabularx}{\textwidth}{|l|Y|Y|}
+    \hline
+    \entete \textbf{Constat} & \textbf{Chiffres} & \textbf{Conséquence} \\ \hline
+    Numéros de carte (AI4Privacy) & 408 sur 3~983 passent la clé de Luhn (10~\%)
+      & Catégorie confiée aux règles, évaluée sur le test manuel \\ \hline
+    IBAN (les deux) & 3~142 sur 3~184 valides au modulo 97 (98,7~\%) & Règle fiable \\ \hline
+    Champs à remplir (Gretel) & 725 entités comme « [adresse] » ou « [Name] »
+      & Passés en \code{O} \\ \hline
+    Rôles pris pour des noms (Gretel) & Environ 340 : « le Prêteur », « Salarié »
+      & Passés en \code{O} \\ \hline
+    Civilité dans le nom (Gretel) & 812 noms sur 6~259 & Civilité retirée \\ \hline
+    Valeurs en anglais (AI4Privacy) & Dates « September 9, 1969 », âges « 71 years »
+      & Âge et sexe écartés \\ \hline
+  \end{tabularx}
+\end{table}
+
+Les étiquettes d'origine sont ramenées aux six catégories du modèle : par exemple
+\code{FIRSTNAME}, \code{MIDDLENAME} et \code{LASTNAME} deviennent \cat{NOM}, et les sept
+morceaux d'adresse d'AI4Privacy deviennent \cat{ADRESSE}. Garder ces morceaux n'aurait rien
+apporté au masquage, et Gretel ne les distingue pas. Toutes les autres étiquettes, y compris
+les dates ordinaires et les catégories des règles, deviennent \code{O} : le modèle doit
+apprendre qu'une date n'est une date de naissance que par son contexte.
+
+\section{Nettoyage}
+\label{sec:nettoyage}
+
+Le nettoyage (\code{scripts/data/cleaning.py}) applique ces décisions et compte chaque
+modification (tableau~\ref{tab:nettoyage}). Les morceaux voisins d'un même nom sont fusionnés
+s'ils ne sont séparés que par des espaces (« Moussa » et « Koné » forment un seul \cat{NOM}),
+mais une virgule sépare deux personnes. Les morceaux d'adresse sont fusionnés même à travers
+une virgule (« 12 rue des Lilas, 75011 Paris »). Une ville ou une région seule devient
+\code{O} : elle ne suffit pas à localiser quelqu'un. Entre deux entités qui se chevauchent,
+la plus longue est gardée.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption[Effet du nettoyage]{Effet du nettoyage, par jeu de données.}
+  \label{tab:nettoyage}
+  \begin{tabular}{|l|r|r|}
+    \hline
+    \entete \textbf{Opération} & \textbf{AI4Privacy} & \textbf{Gretel} \\ \hline
+    Morceaux voisins fusionnés & 9~283 & 49 \\ \hline
+    Villes ou régions seules passées en \code{O} & 9~182 & 0 \\ \hline
+    Dates de naissance sans contexte passées en \code{O} & 3~076 & 0 \\ \hline
+    Civilités retirées des noms & 0 & 796 \\ \hline
+    Champs à remplir passés en \code{O} & 0 & 714 \\ \hline
+    Rôles passés en \code{O} & 0 & 316 \\ \hline
+    Chevauchements et doublons résolus & 0 & 541 \\ \hline
+  \end{tabular}
+\end{table}
+
+Une règle a été ajoutée après le premier entraînement. AI4Privacy étiquette comme date de
+naissance des dates quelconques, comme dans « Il y a une séance de formation le [July 25,
+2003] ». Une date de naissance d'AI4Privacy n'est donc gardée que si le texte parle de
+naissance dans les 60 caractères qui la précèdent ou les 40 qui la suivent (« né le »,
+« date de naissance »\dots). Cette règle a retiré 3~076 étiquettes sur 4~098 ; la
+section~\ref{sec:principal} raconte comment le problème a été trouvé.
+
+\section{Découpage en trois ensembles}
+\label{sec:decoupage}
+
+Chaque jeu est découpé séparément en 80~\% pour l'entraînement, 10~\% pour la validation
+et 10~\% pour le test, avec la graine 42, puis les parties de même nom sont réunies et
+mélangées. Chaque ensemble garde ainsi la même part de Gretel, environ 6,7~\%, et le test
+contient forcément des documents longs. Un texte reste entier dans un seul ensemble : ses
+passages ne sont jamais répartis entre l'entraînement et le test, ce qui gonflerait les
+scores (tableau~\ref{tab:decoupage}, figure~\ref{fig:entites-split}).
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption[Découpage des données]{Textes et entités par ensemble.}
+  \label{tab:decoupage}
+  \begin{tabular}{|l|r|r|r|r|}
+    \hline
+    \entete & \textbf{Entraînement} & \textbf{Validation} & \textbf{Test} & \textbf{Total} \\ \hline
+    Textes & 53~107 & 6~639 & 6~638 & 66~384 \\ \hline
+    dont sans entité & 20~533 & 2~531 & 2~553 & 25~617 \\ \hline
+    \cat{NOM} & 24~697 & 3~072 & 3~049 & 30~818 \\ \hline
+    \cat{ADRESSE} & 11~913 & 1~507 & 1~466 & 14~886 \\ \hline
+    \cat{EMAIL} & 4~397 & 561 & 574 & 5~532 \\ \hline
+    \cat{TELEPHONE} & 3~206 & 412 & 411 & 4~029 \\ \hline
+    \cat{MOT\_DE\_PASSE} & 3~098 & 378 & 377 & 3~853 \\ \hline
+    \cat{DATE\_NAISSANCE} & 950 & 129 & 122 & 1~201 \\ \hline
+  \end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth]{resultats/donnees_entites_par_split.png}
+  \caption[Entités par catégorie et par ensemble]{Entités par catégorie et par ensemble.}
+  \label{fig:entites-split}
+\end{figure}
+
+Les textes sans entité sont gardés : ils apprennent au modèle à ne rien masquer quand il
+n'y a rien. La date de naissance est la catégorie la moins représentée, avec 950 exemples
+d'entraînement.
+
+\section{Le test manuel}
+\label{sec:test-manuel}
+
+Les deux jeux étant synthétiques, nous avons écrit 105 textes réalistes
+(\code{manual\_test.py}) : courriers, formulaires, messages, relevés. Ils
+utilisent des noms africains et français, des téléphones en +225, +223, +226 et +33, des
+IBAN de neuf pays et des numéros de carte qui passent les vrais contrôles. Ils couvrent
+les treize catégories, avec au moins dix entités chacune, soit 166 entités. Huit textes ne
+contiennent rien à masquer, dont des pièges : un numéro de commande de seize chiffres qui
+échoue à la clé de Luhn, un code postal, un numéro de ticket.
+
+Chaque entité est écrite dans le texte, comme dans « Je soussigné Monsieur
+\code{[[NOM|Koné Moussa]]} », et ses positions sont calculées par le code, ce qui évite
+toute erreur de comptage. Le test manuel ne sert qu'à l'évaluation finale.
+
+Après l'ajout des règles pour les mots de passe et les e-mails, 29 textes de plus ont été
+écrits (\code{rules\_test.py}), sans regarder le code des règles : 14 mots de
+passe, 13 e-mails et quatre pièges, comme « Pensez à changer votre mot de passe ». Ils
+permettent de mesurer ces deux règles sur des textes qu'elles n'ont jamais vus
+(section~\ref{sec:apport-regles}).
+
+\section{Des entités aux étiquettes BIO}
+\label{sec:alignement}
+
+Le modèle prédit une étiquette par token, au format BIO~\cite{ramshaw1995chunking} :
+\code{B-} pour le premier token d'une entité, \code{I-} pour les suivants, \code{O} hors
+entité. La fonction \code{encode\_example} (\code{scripts/data/alignment.py}) convertit les
+positions en caractères en étiquettes, grâce aux positions de chaque token fournies par le
+tokenizer :
+\begin{quote}\small\ttfamily
+  Je~~~soussigné~~Kon~~~~é~~~~~~Moussa~~,~~né~~le~~03 \\
+  O~~~~O~~~~~~~~~~B-NOM~~I-NOM~~I-NOM~~~O~~O~~~O~~~B-DATE\_NAISSANCE
+\end{quote}
+Un token appartient à une entité dès qu'il en partage un caractère. Les marqueurs spéciaux
+\code{<s>} et \code{</s>} reçoivent la valeur $-100$ et sont ignorés par la perte. Un texte
+de plus de 512 tokens est découpé en passages qui se chevauchent de 128 tokens : une entité
+située sur une coupure est entière dans au moins un passage. Ce chevauchement dépasse
+largement la plus longue entité de l'entraînement (32 tokens) et ne coûte presque rien :
+les 104 textes trop longs de l'entraînement ne produisent que 104 passages de plus.
+L'alignement est fait au moment de l'entraînement : les fichiers de données restent
+lisibles et indépendants du tokenizer, et les deux modèles partent exactement des mêmes.
+
+\conclusionChapitre
+Les données retenues mêlent des phrases courtes et des documents longs, et leur exploration
+a fixé deux choix structurants : regrouper les étiquettes en six catégories pour le modèle,
+et confier aux règles les catégories dont les valeurs d'entraînement sont fausses. Le
+nettoyage a retiré ou corrigé près de 24~000 annotations, dont 3~076 fausses dates de
+naissance. Le découpage commun et le test manuel servent de base aux deux modèles
+présentés au chapitre suivant.

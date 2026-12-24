@@ -1,0 +1,44 @@
+% ============================================================
+% Page de garde
+% Même gabarit que le rapport du projet de réseaux : illustration en fond (la moitié
+% haute reste blanche pour le texte), texte noir en Latin Modern, logos en haut,
+% accroche en bas. Tout est placé par rapport aux bords de la page, à 2,5 cm des côtés.
+% Fond : image générée avec Higgsfield (gpt_image_2_6), puis agrandie (2160 x 3200).
+% Elle montre le trajet d'un document : ordinateur, bouclier, puis nuage du LLM.
+% ============================================================
+\begin{titlepage}
+  \thispagestyle{empty}
+  \begin{tikzpicture}[remember picture, overlay]
+    % Fond
+    \node[inner sep=0pt] at (current page.center)
+      {\includegraphics[width=\paperwidth]{couverture/fond_couverture.jpg}};
+    % Logos : Maskme à gauche, ENSA à droite, centrés sur la même ligne
+    \node[anchor=west, inner sep=0pt] at ([xshift=2.5cm, yshift=-3cm]current page.north west)
+      {\includegraphics[height=1.0cm]{logos/maskme.png}};
+    \node[anchor=east, inner sep=0pt] at ([xshift=-2.5cm, yshift=-3cm]current page.north east)
+      {\includegraphics[height=1.75cm]{logos/ensa-tetouan.png}};
+    % Établissement
+    \node[anchor=north, align=center, inner sep=0pt] at ([yshift=-4.6cm]current page.north)
+      {\large École Nationale des Sciences Appliquées de Tétouan\\[0.15cm]
+       Filière Big Data et Intelligence Artificielle\\[0.05cm]
+       Module : Traitement automatique du langage naturel};
+    % Titre
+    \node[anchor=north, align=center, inner sep=0pt, text width=16cm]
+      at ([yshift=-7.0cm]current page.north)
+      {\rule{16cm}{0.4pt}\\[0.5cm]
+       {\Large Rapport du projet}\\[0.45cm]
+       {\fontsize{30}{36}\selectfont\bfseries Maskme}\\[0.45cm]
+       {\large Détection et masquage locaux des données personnelles\\[0.05cm]
+        d'un texte avant son envoi à un LLM}\\[0.45cm]
+       \rule{16cm}{0.4pt}};
+    % Auteurs, encadrant, année
+    \node[anchor=north west, align=left, inner sep=0pt]
+      at ([xshift=2.5cm, yshift=-12.9cm]current page.north west)
+      {{\itshape Réalisé par}\\[0.2cm] {\large Sylla Karamo}\\[0.05cm] {\large Konate Bachirou}};
+    \node[anchor=north east, align=right, inner sep=0pt]
+      at ([xshift=-2.5cm, yshift=-12.9cm]current page.north east)
+      {{\itshape Encadré par}\\[0.2cm] {\large Pr. Anass Belcaid}\\[0.05cm]
+       Année universitaire 2026--2027};
+  \end{tikzpicture}
+\end{titlepage}
+\setcounter{page}{2}

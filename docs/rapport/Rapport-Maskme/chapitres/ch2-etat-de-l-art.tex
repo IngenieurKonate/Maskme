@@ -1,0 +1,118 @@
+% ============================================================
+% Chapitre 2 : État de l'art
+% Partie : commune
+% Budget : 2,5 pages.
+% ============================================================
+\chapter{État de l'art}
+\label{chap:etat-art}
+
+\introChapitre
+
+Repérer les données personnelles d'un texte est un cas particulier de reconnaissance
+d'entités nommées. Ce chapitre présente cette tâche, le modèle CamemBERT, les deux façons
+de l'adapter que nous comparons, puis le cadre juridique et les outils existants.
+
+\section{La reconnaissance d'entités nommées}
+\label{sec:ren}
+
+La reconnaissance d'entités nommées (REN) trouve dans un texte les passages qui désignent
+une entité d'un type donné. Pour Maskme, une entité est définie par sa position de début,
+sa position de fin et sa catégorie, par exemple (13, 26, \cat{NOM}) pour « Aminata Koffi »
+dans « Je m'appelle Aminata Koffi ».
+
+Un modèle de langue attribue une étiquette à chaque token. On traduit donc les entités par
+le schéma BIO~\cite{ramshaw1995chunking} : le premier token d'une entité reçoit \code{B-}
+(\emph{begin}) suivi de la catégorie, les suivants \code{I-} (\emph{inside}), et tout le
+reste \code{O} (\emph{outside}).
+
+\begin{center}
+  \small
+  \begin{tabular}{|*{7}{c|}}
+    \hline
+    Je & m' & appelle & Aminata & Koffi & , & née \\ \hline
+    \code{O} & \code{O} & \code{O} & \code{B-NOM} & \code{I-NOM} & \code{O} & \code{O} \\ \hline
+  \end{tabular}
+\end{center}
+
+L'étiquette \code{B-} sépare deux entités collées, comme deux personnes citées à la suite.
+L'évaluation se fait par entité : une détection n'est correcte que si son début, sa fin et
+sa catégorie sont exacts. La précision est la part des détections correctes, le rappel la
+part des entités retrouvées, et le F1 leur moyenne harmonique, selon la convention de
+seqeval~\cite{seqeval}. Ce barème est sévère : un nom retrouvé sans son prénom compte à la fois
+comme une détection fausse et comme une entité manquée.
+
+\section{Le modèle CamemBERT}
+\label{sec:transformers}
+
+CamemBERT repose sur l'encodeur du Transformer~\cite{vaswani2017attention}. Son mécanisme
+central, l'auto-attention, calcule la représentation de chaque token comme une moyenne
+pondérée de celles de tous les tokens de la phrase :
+\[
+  \mathrm{Attention}(Q, K, V) = \mathrm{softmax}\!\left(\frac{QK^{\top}}{\sqrt{d_k}}\right) V,
+\]
+où $Q$, $K$ et $V$ sont trois projections des représentations d'entrée et $d_k$ leur
+dimension. Le poids qu'un token accorde à un autre dépend de leur contenu, et non de leur
+distance : « 1998 » peut tenir compte du mot « née » placé plusieurs mots avant lui.
+
+BERT~\cite{devlin2019bert} empile douze couches de cet encodeur, soit environ 110 millions
+de paramètres, pré-entraînées à deviner des mots masqués à partir de leur contexte.
+RoBERTa~\cite{liu2019roberta} allonge ce pré-entraînement et retire la prédiction de la
+phrase suivante. CamemBERT~\cite{martin2020camembert} applique la recette de RoBERTa au
+français, sur 138~Go de texte du corpus OSCAR. Son tokenizer
+SentencePiece~\cite{kudo2018sentencepiece}, de 32~000 sous-mots, découpe les mots rares :
+un nom comme « Ouattara » peut devenir plusieurs tokens, qui doivent tous recevoir la bonne
+étiquette. Nous partons de CamemBERT-base~\cite{camembertbase}, qui lit au plus 512 tokens
+à la fois (d'où l'exigence F4) et doit tourner sur processeur (NF2).
+
+\section{Encodeur gelé ou fine-tuning complet}
+\label{sec:adaptation}
+
+Pour la REN, on ajoute au-dessus de l'encodeur une \emph{tête de classification}, une
+couche linéaire qui transforme le vecteur de chaque token en un score par étiquette. On
+peut alors garder l'encodeur \textbf{gelé}, avec les poids du pré-entraînement, et
+n'entraîner que la tête : c'est rapide, mais les représentations ne s'adaptent pas à la
+tâche. On peut aussi \textbf{fine-tuner} tout le modèle, avec un petit taux
+d'apprentissage pour ne pas effacer ce qu'il sait déjà.
+
+Les auteurs de BERT ont comparé les deux sur la REN anglaise de CoNLL-2003~\cite{devlin2019bert}.
+Le fine-tuning de BERT-base atteint un F1 de 96,4 en validation ; avec l'encodeur gelé, la
+dernière couche donne 94,9 et la concaténation des quatre dernières 96,1. Leur encodeur
+gelé alimente toutefois un réseau récurrent bidirectionnel (BiLSTM) de deux couches. Notre
+baseline est plus dépouillée : une seule couche linéaire sur la dernière couche de
+CamemBERT, sans module qui relie les tokens voisins. La section~\ref{sec:resultats-baseline}
+montre que cette différence compte.
+
+\section{Anonymisation et pseudonymisation}
+\label{sec:pseudonymisation}
+
+Le RGPD~\cite{rgpd2016} distingue deux traitements. Des données anonymisées ne permettent
+plus d'identifier une personne et sortent du champ du règlement (considérant 26). Des
+données pseudonymisées ne peuvent plus être attribuées à une personne sans une information
+supplémentaire, conservée à part (article~4). Maskme fait de la pseudonymisation : la table
+qui relie \etiq{NOM\_1} à « Koné Moussa » existe, mais elle reste sur la machine de
+l'utilisateur.
+
+Masquer les identifiants directs ne rend pas un texte anonyme. Pilán et
+al.~\cite{pilan2022tab} distinguent les identifiants directs, comme un nom ou un numéro de
+compte, des quasi-identifiants, comme une profession ou un lieu de naissance, qui
+permettent de retrouver une personne une fois combinés. Ils proposent aussi d'évaluer un
+outil d'anonymisation sur la part des identifiants effectivement masqués, idée que suit
+notre rappel de masquage. Maskme se limite aux identifiants directs de ses 13 catégories.
+
+\section{Outils existants}
+\label{sec:outils}
+
+Presidio~\cite{presidio}, la bibliothèque libre de Microsoft, combine des
+\emph{recognizers} à base d'expressions régulières et de sommes de contrôle, un modèle de
+REN (par défaut celui de spaCy) et des mots de contexte, puis remplace les entités par
+substitution, hachage ou chiffrement. Maskme reprend ce principe hybride et s'en écarte
+sur trois points : un modèle entraîné pour nos catégories et évalué sur des textes
+français réalistes ; des étiquettes numérotées, stables d'un message à l'autre d'une
+conversation ; et un démasquage local de la réponse du LLM.
+
+\conclusionChapitre
+
+La détection relève de la REN, évaluée par entité avec correspondance exacte. CamemBERT
+fournit le modèle de départ, et la question est de savoir s'il faut l'adapter en entier ou
+si une tête entraînée sur un encodeur gelé suffit. Le chapitre suivant présente les
+données qui servent à répondre.

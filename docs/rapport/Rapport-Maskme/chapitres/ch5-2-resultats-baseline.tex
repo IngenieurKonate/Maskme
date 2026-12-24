@@ -1,0 +1,104 @@
+% ============================================================
+% 5.2 Résultats de la baseline
+% Partie : Karamo
+% Sources : reports/baseline_model/metrics_test.json, metrics_test_manuel.json,
+% notebook 02 (section « Premier essai »),
+% Rapport/analyses/fragmentation.json (analyse complémentaire, script fragmentation.py).
+% La comparaison avec le modèle principal relève de la section 5.1 (Bachirou) :
+% cette section ne donne que les résultats de la baseline et leur analyse.
+% Budget : 1,5 page.
+% ============================================================
+\section{Résultats de la baseline}
+\label{sec:resultats-baseline}
+
+La baseline est évaluée par la même commande que le modèle principal
+(\code{python -m scripts.evaluation.run baseline}), sur le test (6~638 textes, 5~999
+entités) et sur le test manuel (105 textes, 95 entités des six catégories du modèle). Sa
+comparaison avec le modèle principal est présentée à la section~\ref{sec:protocole} ; nous
+analysons ici ses résultats propres et la nature de ses erreurs.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption[Résultats de la baseline par catégorie]{Résultats de la baseline : F1 par
+    catégorie et scores globaux (\code{reports/baseline\_model/}).}
+  \label{tab:baseline-global}
+  \label{tab:baseline-categories}
+  \begin{tabular}{|l|c|c|c|c|}
+    \hline
+    \entete & \multicolumn{2}{c|}{\textbf{Test}} & \multicolumn{2}{c|}{\textbf{Test manuel}} \\ \cline{2-5}
+    \entete \multirow{-2}{*}{\textbf{Catégorie}} & \textbf{F1} & \textbf{Support} & \textbf{F1} & \textbf{Support} \\ \hline
+    \cat{NOM}             & 0,763 & 3~049 & 0,580 & 45 \\ \hline
+    \cat{EMAIL}           & 0,698 & 574   & 0,063 & 10 \\ \hline
+    \cat{TELEPHONE}       & 0,426 & 411   & 0,308 & 10 \\ \hline
+    \cat{ADRESSE}         & 0,418 & 1~466 & 0,000 & 10 \\ \hline
+    \cat{DATE\_NAISSANCE} & 0,318 & 122   & 0,364 & 10 \\ \hline
+    \cat{MOT\_DE\_PASSE}  & 0,861 & 377   & 0,000 & 10 \\ \hline
+    \textbf{Global : F1} & \textbf{0,638} & 5~999 & \textbf{0,322} & 95 \\ \hline
+    Précision / rappel & \multicolumn{2}{c|}{0,554 / 0,753} & \multicolumn{2}{c|}{0,270 / 0,400} \\ \hline
+    Rappel de masquage & \multicolumn{2}{c|}{0,871} & \multicolumn{2}{c|}{0,750} \\ \hline
+  \end{tabular}
+\end{table}
+
+La baseline obtient un F1 de 0,638 au test et de 0,322 sur le test manuel
+(tableau~\ref{tab:baseline-global}). La précision chute plus que le rappel : au test, elle
+retrouve exactement 75~\% des entités, mais 45~\% de ses détections sont fausses. Son
+rappel de masquage reste de 0,871 : ses détections recouvrent la plupart des caractères
+personnels, même quand leurs limites sont fausses, mais 13~\% de ces caractères restent
+exposés. Sur des textes réalistes, son F1 est divisé par deux.
+
+La date de naissance est la catégorie la plus difficile : il faut comprendre que « née le »
+change le sens d'une date, et le rappel tombe à 0,320. Viennent ensuite le téléphone et
+l'adresse, deux entités longues, faites de plusieurs groupes de mots et de chiffres. Le mot
+de passe réussit au test (0,861), mais aucun n'est retrouvé exactement sur le test manuel :
+ce qui marche sur des données proches de l'entraînement ne se transfère pas. Par source, le
+F1 est de 0,721 sur AI4Privacy et de 0,250 seulement sur Gretel, dont les documents
+financiers sont longs et utilisent des formats absents d'AI4Privacy (dates françaises,
+numéros en +33, XML).
+
+\subsection{Analyse des erreurs : des entités morcelées}
+\label{subsec:morcellement}
+
+Sur la phrase « Je m'appelle Aminata Koffi, née le 12 avril 1998, j'habite 8 rue des
+Manguiers, 13001 Marseille. », la baseline trouve bien le nom, mais rend l'adresse en trois
+morceaux, « 8 rue », « Manguiers » et « 13001 », et ne retient que « avril 1998 » pour la
+date. Dans « \dots{} ou à yao.k@example.com, le mot de passe est Riz@2024x », elle coupe
+l'e-mail en « yao.k@ » et « com », et réduit le mot de passe à « Riz@ ». Avec une
+correspondance exacte, une adresse coupée en trois compte comme trois détections fausses
+et une entité manquée. Sur la phrase anodine « La réunion du 12 avril 2025 aura lieu à
+Lyon. », elle ne masque rien, ce qui est la bonne réponse.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption[Devenir des entités annotées avec la baseline]{Ce que devient chaque entité
+    annotée avec la baseline (calcul : \code{analyses/fragmentation.json}).}
+  \label{tab:fragmentation}
+  \begin{tabular}{|l|c|c|c|c|}
+    \hline
+    \entete \textbf{Ensemble} & \textbf{Exacte} & \textbf{Morcelée}
+      & \textbf{Limite ou catégorie fausse} & \textbf{Oubliée} \\ \hline
+    Test (5~999) & 75,3~\% (4~516) & 11,8~\% (710) & 7,2~\% (429) & 5,7~\% (344) \\ \hline
+    Test manuel (95) & 40,0~\% (38) & 34,7~\% (33) & 21,1~\% (20) & 4,2~\% (4) \\ \hline
+  \end{tabular}
+\end{table}
+
+Pour vérifier que ces exemples ne sont pas isolés, nous avons compté, pour chaque entité
+annotée, les détections qui la recouvrent (tableau~\ref{tab:fragmentation}, script
+\code{analyses/fragmentation.py}). Une entité est morcelée quand au moins deux détections
+la couvrent. La baseline morcelle 11,8~\% des entités du test, et plus d'une sur trois sur
+le test manuel. Elle en oublie pourtant peu : 4,2~\% des entités du test manuel ne sont
+touchées par aucune détection. La baseline repère donc les données personnelles ; c'est
+leur délimitation qui lui échappe. La part d'entités exactes retrouve, au dixième près,
+le rappel officiel, ce qui confirme que l'analyse est cohérente avec le protocole commun.
+
+\paragraph{Pourquoi la baseline découpe.}
+La tête de classification décide pour chaque token séparément, à partir des vecteurs de
+CamemBERT. Ces vecteurs ont été appris pour deviner des mots masqués, pas pour marquer où
+une donnée commence et où elle finit, et une seule couche linéaire ne relie pas la décision
+d'un token à celle de ses voisins. C'est la différence avec l'expérience de BERT
+(section~\ref{sec:adaptation}), où l'encodeur gelé alimentait un BiLSTM, précisément le
+type de module qui relie les tokens voisins. Le F1 de validation (0,501) est d'ailleurs
+inférieur au F1 de test (0,638) pour la même raison : le premier compare les étiquettes des
+sous-mots, le second des entités que le détecteur étend aux limites des mots, ce qui
+recolle une partie des fragments.

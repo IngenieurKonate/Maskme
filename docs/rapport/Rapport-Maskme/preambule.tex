@@ -1,0 +1,177 @@
+% ============================================================
+% Réglages communs : titres, en-têtes, encadrés, code, macros.
+% Chargé par main.tex après les packages.
+% ============================================================
+
+% Icônes (Font Awesome 5, polices libres livrées avec TeX Live), pour les schémas
+\usepackage{fontawesome5}
+
+% ------------------------------------------------------------
+% Profondeur de la table des matières et de la numérotation
+% ------------------------------------------------------------
+\setcounter{tocdepth}{1}
+% Table des matières serrée : une seule page
+\titlecontents{chapter}[1.6em]{\addvspace{1.5pt}\bfseries}{\contentslabel{1.6em}}{\hspace*{-1.6em}}{\hfill\contentspage}
+\titlecontents{section}[4em]{\small}{\contentslabel{2.4em}}{\hspace*{-2.4em}}{\titlerule*[0.7pc]{.}\contentspage}
+\setcounter{secnumdepth}{3}
+
+% Noms des listes (la langue française donne « Table des figures »)
+\addto\captionsfrench{%
+  \renewcommand{\listfigurename}{Liste des figures}%
+  \renewcommand{\listtablename}{Liste des tableaux}%
+  \renewcommand{\contentsname}{Table des matières}%
+}
+
+% Les listes de figures et de tableaux apparaissent dans la table des matières
+\makeatletter
+\renewcommand{\@pnumwidth}{2.4em}  % place pour « VIII »
+\renewcommand{\listoffigures}{%
+  \chapter*{\listfigurename}\addcontentsline{toc}{chapter}{\listfigurename}%
+  \markboth{\listfigurename}{\listfigurename}\@starttoc{lof}}
+% La liste des tableaux suit celle des figures sur la même page (pas de saut de page)
+\renewcommand{\listoftables}{%
+  \begingroup\let\clearpage\relax\let\cleardoublepage\relax
+  \vspace{10mm}\chapter*{\listtablename}\endgroup
+  \addcontentsline{toc}{chapter}{\listtablename}\@starttoc{lot}}
+\renewcommand{\tableofcontents}{%
+  \chapter*{\contentsname}\markboth{\contentsname}{\contentsname}\@starttoc{toc}}
+\makeatother
+
+% ------------------------------------------------------------
+% Titres : sobres, en noir, comme le rapport du projet de réseaux.
+% Chapitre : « Chapitre N » puis le titre en gras, souligné d'un filet fin.
+% ------------------------------------------------------------
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries}{\large\chaptertitlename~\thechapter}{6pt}
+  {\huge}[\vspace{4pt}\titlerule]
+\titleformat{name=\chapter,numberless}[block]
+  {\normalfont\bfseries\huge}{}{0pt}{}[\vspace{4pt}\titlerule]
+\titlespacing*{\chapter}{0pt}{0pt}{20pt}
+
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{0.8em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{0.8em}{}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries}{\thesubsubsection}{0.8em}{}
+\titleformat{\paragraph}[runin]{\normalfont\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\paragraph}{0pt}{8pt}{0.6em}
+
+% Chapitre non numéroté qui figure dans la table des matières et l'en-tête
+\newcommand{\chapitreNonNumerote}[1]{%
+  \chapter*{#1}\addcontentsline{toc}{chapter}{#1}\markboth{#1}{#1}}
+% Pages liminaires (remerciements, résumé, abstract) : hors de la table des matières
+\newcommand{\chapitreLiminaire}[1]{\chapter*{#1}\markboth{#1}{#1}}
+
+% Introduction et conclusion d'un chapitre : sections non numérotées,
+% présentes dans la table des matières (comme dans le modèle)
+\newcommand{\introChapitre}{%
+  \section*{Introduction}}
+\newcommand{\conclusionChapitre}{%
+  \section*{Conclusion}}
+
+% ------------------------------------------------------------
+% En-têtes et pieds de page (fancyhdr)
+% ------------------------------------------------------------
+\renewcommand{\chaptermark}[1]{\markboth{#1}{#1}}
+\renewcommand{\sectionmark}[1]{\markright{\thesection\ #1}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape\nouppercase{\rightmark}}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}\fancyfoot[C]{\small\thepage}%
+  \renewcommand{\headrulewidth}{0pt}}
+
+% ------------------------------------------------------------
+% Paragraphes
+% ------------------------------------------------------------
+\setlength{\parskip}{4pt plus 1pt}
+\emergencystretch=2em
+\widowpenalty=10000
+\clubpenalty=10000
+
+% ------------------------------------------------------------
+% Partie réservée : \aRediger{Titre}{Ce que la partie doit couvrir}
+% Encadré visible, à supprimer quand la partie est rédigée.
+% ------------------------------------------------------------
+\newtcolorbox{boiteARediger}[1]{%
+  enhanced, breakable,
+  colback=orangefond, colframe=orangeboite, coltitle=white,
+  fonttitle=\bfseries, boxrule=1.2pt, arc=2pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt,
+  title={À rédiger : #1}}
+\newcommand{\aRediger}[2]{%
+  \begin{boiteARediger}{#1}
+  \small\raggedright #2
+  \end{boiteARediger}}
+
+% ------------------------------------------------------------
+% Code
+% ------------------------------------------------------------
+\lstdefinestyle{maskme}{
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\bfseries,
+  commentstyle=\color{black!60}\itshape,
+  stringstyle=\color{black!80},
+  showstringspaces=false,
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=fullflexible,
+  keepspaces=true,
+  frame=lines,
+  framerule=0.4pt,
+  rulecolor=\color{black!30},
+  aboveskip=10pt, belowskip=6pt,
+  xleftmargin=4pt, xrightmargin=4pt,
+  upquote=true,
+  extendedchars=true,
+  inputencoding=utf8
+}
+\lstset{style=maskme, language=Python}
+\renewcommand{\lstlistingname}{Extrait}
+
+% ------------------------------------------------------------
+% Macros de texte
+% ------------------------------------------------------------
+% Élément de code ou nom de fichier dans le texte
+% Colonne tabularx de texte, alignée à gauche (évite les grands blancs)
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\newcommand{\code}[1]{\texttt{#1}}
+% Étiquette de masquage, comme dans l'application : [NOM_1]
+\newcommand{\etiq}[1]{\texttt{[#1]}}
+
+% ------------------------------------------------------------
+% Tableaux : filets horizontaux et verticaux, en-tête sur fond gris clair
+% Usage : \begin{tabular}{|l|c|} \hline \entete \textbf{A} & \textbf{B} \\ \hline ...
+% ------------------------------------------------------------
+\renewcommand{\arraystretch}{1.25}
+\newcommand{\entete}{}  % en-tête en gras seulement : une couleur de fond masquerait les filets verticaux
+% Catégorie de données
+\newcommand{\cat}[1]{\texttt{#1}}
+
+% ------------------------------------------------------------
+% Liste des abréviations
+% ------------------------------------------------------------
+% Lettre de groupe, puis une ligne par sigle : \abrev{LLM}{Large Language Model...}
+\newcommand{\lettreAbrev}[1]{%
+  \par\vspace{8pt}{\large\bfseries\color{mycolor}#1}\par\vspace{2pt}}
+\newcommand{\abrev}[2]{%
+  \par\noindent\hangindent=2.8cm\hangafter=1%
+  \makebox[2.8cm][l]{\textbf{#1}}#2\par}
+
+% ------------------------------------------------------------
+% Page de fin : même fond que la page de garde, « Fin » au centre
+% ------------------------------------------------------------
+\newcommand{\pagedefin}{%
+  \clearpage
+  \thispagestyle{empty}
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[inner sep=0pt] at (current page.center)
+      {\includegraphics[width=\paperwidth]{couverture/fond_couverture.jpg}};
+    \node[inner sep=0pt] at (current page.center)
+      {\fontsize{48}{58}\selectfont\bfseries Fin};
+  \end{tikzpicture}
+  \null}

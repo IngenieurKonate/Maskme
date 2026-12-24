@@ -1,0 +1,196 @@
+% ============================================================
+% Chapitre 4 : Les modèles de détection
+% Introduction et conclusion : communes
+% 4.1 et 4.3 : Bachirou — 4.2 et 4.4 : Karamo
+% ============================================================
+\chapter{Les modèles de détection}
+\label{chap:modeles}
+
+% Partie : commune
+\introChapitre
+Le projet repose sur trois détecteurs : la baseline, qui entraîne une tête de
+classification au-dessus d'un CamemBERT gelé ; le modèle principal, qui entraîne tout
+CamemBERT ; et le détecteur à règles, qui vérifie les formats fixes. Le détecteur combiné
+réunit le modèle principal et les règles, et c'est lui que l'application utilise. Tous
+respectent le même contrat (section~\ref{sec:contrat}) : ils s'évaluent avec le même
+barème et se remplacent l'un l'autre dans l'application sans changer une ligne de code.
+
+% ------------------------------------------------------------
+% Partie : Bachirou
+% ------------------------------------------------------------
+\section{Le contrat commun : catégories et interface \texttt{detect}}
+\label{sec:contrat}
+
+Deux personnes et des tâches menées en parallèle : la baseline, le modèle
+principal, les règles et l'application devaient s'emboîter sans se gêner. Nous avons donc
+écrit avant le code un contrat d'interfaces, dans le PRD~\cite{depotmaskme}, qui fixe tout
+ce qui est partagé : les catégories, le format des données, l'interface des détecteurs et
+le barème d'évaluation. Les fichiers qui le portent ne changent qu'après accord des deux
+membres.
+
+\subsection{Catégories et étiquettes}
+\label{subsec:categories}
+
+Les catégories sont définies une seule fois, dans \code{src/models/labels.py}. Les six du
+modèle (\code{CATEGORIES}) dépendent du contexte ; les sept des règles
+(\code{RULE\_CATEGORIES}) ont un format fixe. Seules les premières produisent des étiquettes
+BIO : $1 + 2 \times 6 = 13$ étiquettes, \code{O} puis un \code{B-} et un \code{I-} par
+catégorie, dans un ordre fixe que les deux modèles partagent. Les catégories écartées l'ont
+été pour des raisons de données ou d'usage : l'âge et le sexe sont en anglais dans
+AI4Privacy et identifient peu une personne, une URL est souvent publique, et les plaques
+d'immatriculation des données sont britanniques.
+
+\subsection{Une interface unique}
+\label{subsec:interface}
+
+Chaque détecteur, qu'il s'agisse d'un modèle, des règles ou de leur combinaison, offre la
+même méthode (extrait~\ref{lst:contrat}). Les positions se rapportent au texte original,
+et les entités sont triées et sans chevauchement. L'application et l'évaluation n'appellent
+que \code{detect} : changer de détecteur ne change pas une ligne de leur code.
+
+\begin{lstlisting}[caption={[Interface commune des détecteurs]Interface commune des détecteurs (\code{src/models/detector.py}).},label={lst:contrat}]
+@dataclass(frozen=True)
+class Entity:
+    start: int    # position du premier caractère
+    end: int      # position qui suit le dernier caractère
+    label: str    # une des 13 catégories
+    text: str     # text[start:end]
+    score: float  # confiance entre 0 et 1 (1.0 pour une règle)
+
+class Detector(ABC):
+    @abstractmethod
+    def detect(self, text: str) -> list[Entity]:
+        """Entités triées par position, sans chevauchement."""
+\end{lstlisting}
+
+\subsection{Le détecteur CamemBERT}
+\label{subsec:detecteur-camembert}
+
+\code{CamembertDetector} charge n'importe lequel des deux modèles sauvegardés et
+transforme ses prédictions en entités. Il découpe le texte en passages de 512 tokens qui se
+chevauchent de 128, prédit une étiquette par token, puis réunit les passages : un token vu
+deux fois garde la prédiction du passage où il est le plus loin du bord, donc celle qui
+dispose du plus de contexte. Les tokens \code{B-} et \code{I-} sont ensuite regroupés en
+entités ; un \code{I-} sans \code{B-} devant ouvre quand même une entité, car mieux vaut
+masquer en trop qu'oublier. Chaque entité est étendue au mot entier, pour ne jamais laisser
+visible un morceau de nom.
+
+Avant tout entraînement, nous avons donné au détecteur les étiquettes exactes des
+annotations, comme si un modèle parfait les avait prédites : le score obtenu est le
+maximum qu'un modèle puisse atteindre avec ce code. Il n'était que de 0,975 en F1 sur la
+validation. Le tokenizer colle souvent la ponctuation aux chiffres : dans « code postal
+13444. », la fin « 444. » forme un seul token, et le détecteur rendait « 13444. » au lieu
+de « 13444 », compté faux. Aucun modèle ne pouvait corriger ce défaut. Le détecteur retire
+désormais la ponctuation au bord des entités, et le maximum atteint 0,9987 ; les 8 cas
+restants sur 6~363 entités viennent de mots collés dans les données, comme « MissConnelly ».
+
+% ------------------------------------------------------------
+% Partie : Karamo
+% ------------------------------------------------------------
+\input{chapitres/ch4-2-baseline}
+
+% ------------------------------------------------------------
+% Partie : Bachirou
+% ------------------------------------------------------------
+\section{Le modèle principal : fine-tuning complet}
+\label{sec:principal}
+
+Le modèle principal part du même CamemBERT-base~\cite{martin2020camembert,camembertbase}
+que la baseline, avec la même tête de classification de tokens, mais tous ses poids sont
+entraînés : les 110 millions de paramètres de l'encodeur s'adaptent à la tâche, en plus des
+9~997 de la tête. L'entraînement utilise le \code{Trainer} de Hugging
+Face~\cite{wolf2020transformers,huggingfacetrainer} (\code{scripts/models/main\_model/train.py}).
+
+\subsection{Réglages}
+\label{subsec:reglages-principal}
+
+Les réglages figurent au tableau~\ref{tab:config-baseline}. Le taux d'apprentissage de 3e-5
+est une valeur courante pour ajuster un encodeur pré-entraîné : plus élevé, il effacerait
+ce que le modèle sait du français. Il monte progressivement sur les premiers 10~\% des
+corrections, puis décroît. Avec des lots de 16 passages et 3 époques, l'entraînement compte
+9~978 corrections. Le \code{weight\_decay} de 0,01 limite le surapprentissage.
+
+Deux choix techniques comptent. Dans un lot, les passages courts sont complétés jusqu'au
+plus long ; or la moitié des passages font 53 tokens ou moins, et 5~\% en dépassent 256.
+Tirés au hasard, les lots feraient traiter au GPU 3,6 fois plus de tokens que nécessaire :
+les passages de longueur proche sont donc regroupés. Ensuite, le modèle gardé est celui de
+la meilleure époque sur la validation, et non de la dernière.
+
+\subsection{Vérifier que le modèle apprend}
+\label{subsec:verifier-apprentissage}
+
+Un programme qui tourne n'est pas un modèle qui apprend. Deux premiers essais avec le vrai
+CamemBERT, de 72 et 272 corrections, donnaient un F1 de 0 malgré une perte en baisse. Pour
+distinguer une erreur de code d'un entraînement trop court, nous avons fait apprendre par
+cœur 8 phrases au modèle : son F1 sur ces phrases est resté à 0 pendant 50 corrections,
+puis est passé à 0,889 et à 1,0 après 100. Au début, le modèle répond \code{O} partout,
+l'étiquette de 93~\% des tokens, puis les entités apparaissent. La chaîne était donc
+correcte. Un essai court sur 2~000 textes a ensuite validé l'environnement Colab et estimé
+la durée de l'entraînement complet.
+
+\subsection{Un problème de données révélé par le premier modèle}
+\label{subsec:dates-naissance}
+
+Le premier entraînement complet atteignait un F1 de 0,953 sur la validation, mais seulement
+0,779 sur les dates de naissance. Plutôt que de changer les réglages, nous avons lu les
+erreurs : AI4Privacy étiquette comme date de naissance des dates sans rapport, comme dans
+« Nous avons bien reçu votre demande datée du [1920-02-01T20:39:55.042Z] », alors que des
+phrases du même genre sont ailleurs des dates ordinaires. Ces annotations se contredisent,
+et aucun modèle ne peut les apprendre. Trois sur quatre étaient concernées. La règle de la
+section~\ref{sec:nettoyage} les a passées en \code{O} dans les trois ensembles, sans changer
+les textes ni leur répartition, puis le modèle a été réentraîné
+(tableau~\ref{tab:avant-apres-dates}). Cette décision a été prise sur la validation, avant
+toute évaluation sur le test.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption[Effet de la correction des dates de naissance]{F1 de validation (seqeval) avant
+    et après la correction des dates de naissance.}
+  \label{tab:avant-apres-dates}
+  \begin{tabular}{|l|c|c|}
+    \hline
+    \entete \textbf{Catégorie} & \textbf{Avant} & \textbf{Après} \\ \hline
+    \cat{NOM} & 0,972 & 0,970 \\ \hline
+    \cat{EMAIL} & 0,985 & 0,980 \\ \hline
+    \cat{TELEPHONE} & 0,964 & 0,964 \\ \hline
+    \cat{ADRESSE} & 0,942 & 0,945 \\ \hline
+    \cat{DATE\_NAISSANCE} & \textbf{0,779} & \textbf{0,944} \\ \hline
+    \cat{MOT\_DE\_PASSE} & 0,979 & 0,983 \\ \hline
+    \textbf{Global} & 0,953 & 0,965 \\ \hline
+  \end{tabular}
+\end{table}
+
+Les étiquettes de la validation ayant été corrigées elles aussi, les deux colonnes ne sont
+pas notées sur les mêmes annotations : une partie du gain vient d'annotations plus justes.
+
+\subsection{Entraînement final}
+\label{subsec:entrainement-principal}
+
+L'entraînement final porte sur 53~211 passages et dure 1~078~s sur un GPU T4 de Google
+Colab. Une sauvegarde complète est écrite sur le Drive à chaque époque, pour reprendre si la
+session s'arrête ; une empreinte des données (\code{196a2f6d26a7}) interdit de reprendre
+avec d'autres données. Le F1 de validation passe de 0,951 à 0,963, puis 0,965 : la troisième
+époque est gardée. La perte de validation baisse jusqu'au bout (0,013, 0,006, 0,005), sans
+signe de surapprentissage (figure~\ref{fig:entrainement-principal}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{resultats/main_model_entrainement.png}
+  \caption[Entraînement du modèle principal]{Entraînement du modèle principal : pertes
+    d'entraînement et de validation (échelle logarithmique), puis précision, rappel et F1
+    de validation à chaque époque.}
+  \label{fig:entrainement-principal}
+\end{figure}
+
+% ------------------------------------------------------------
+% Partie : Karamo
+% ------------------------------------------------------------
+\input{chapitres/ch4-4-regles}
+
+% Partie : commune
+\conclusionChapitre
+Les deux modèles partagent tout, sauf la partie qui apprend : la tête seule pour la
+baseline, tout l'encodeur pour le modèle principal. Les règles, elles, n'apprennent rien ;
+elles vérifient une forme ou une somme de contrôle, et l'emportent sur le modèle quand
+les deux se chevauchent. Le chapitre~\ref{chap:evaluation} mesure ce que vaut chacun.

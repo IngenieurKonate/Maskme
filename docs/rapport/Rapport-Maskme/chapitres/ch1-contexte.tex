@@ -1,0 +1,116 @@
+% ============================================================
+% Chapitre 1 : Contexte, problématique et objectifs
+% Partie : commune
+% Sources : docs/PRD.md (sections 1 à 8), proposition de projet
+% (konate-sylla-filtre-local-llm.yml), docs/collaboration.md.
+% Budget : 2 pages.
+% ============================================================
+\chapter{Contexte, problématique et objectifs}
+\label{chap:contexte}
+
+\introChapitre
+
+Ce chapitre décrit le problème que Maskme résout et la question de recherche du projet,
+puis ce que l'outil doit faire et à quelles conditions nous le jugerons réussi.
+
+\section{Problématique}
+\label{sec:problematique}
+
+Demander à un LLM (\emph{Large Language Model}) comme ChatGPT, Claude, Gemini ou Le Chat de
+résumer un courrier ou de corriger un CV est devenu un geste courant. Le document envoyé
+contient souvent un nom, une adresse, un numéro de téléphone, un IBAN, parfois un mot de
+passe. Ces données quittent l'ordinateur et peuvent être conservées par le fournisseur du
+service. Pour une banque, un centre de santé ou une assurance, ce transfert pose un
+problème de conformité au RGPD~\cite{rgpd2016}.
+
+Maskme remplace chaque donnée personnelle par une étiquette numérotée, sur la machine de
+l'utilisateur, et ne transmet que la version masquée :
+\begin{quote}\small
+  Je soussigné Monsieur Koné Moussa, né le 03/07/2000. \\
+  $\rightarrow$ Je soussigné Monsieur \etiq{NOM\_1}, né le \etiq{DATE\_NAISSANCE\_1}.
+\end{quote}
+Le LLM peut encore travailler sur ce texte : il sait qu'il s'agit d'une personne et d'une
+date de naissance. Quand sa réponse revient, Maskme remet les vraies valeurs à la place des
+étiquettes.
+
+La difficulté est la détection. Une date n'est une date de naissance que si le texte dit
+« né le » ; « Martin » peut être un nom ou une marque. Ces cas demandent de comprendre la
+phrase, ce que sait faire un modèle de langue pré-entraîné. D'où la question de recherche
+de notre proposition de projet~\cite{proposition2026} :
+\begin{quote}
+  \itshape Avec quelle efficacité un modèle CamemBERT fine-tuné, déployé localement,
+  peut-il détecter et masquer les données personnelles de documents français avant leur
+  partage avec un LLM externe ?
+\end{quote}
+La proposition y joint une expérience : comparer un CamemBERT entièrement entraîné à un
+CamemBERT dont l'encodeur reste gelé et dont seule une couche de classification apprend.
+Nous attendions du fine-tuning complet un meilleur rappel, surtout pour les entités qui
+dépendent du contexte, pour un coût d'entraînement plus élevé.
+
+\section{Périmètre et exigences}
+\label{sec:perimetre}
+\label{sec:exigences}
+
+Le document d'exigences du projet, le PRD~\cite{depotmaskme}, retient des textes
+\textbf{français}, collés ou lus depuis un fichier \code{.txt} ou \code{.pdf} au texte
+sélectionnable, et \textbf{13 catégories} de données. Six dépendent du contexte et sont
+confiées au modèle : \cat{NOM}, \cat{EMAIL}, \cat{TELEPHONE}, \cat{ADRESSE},
+\cat{DATE\_NAISSANCE} et \cat{MOT\_DE\_PASSE}. Sept ont un format fixe et sont confiées à
+des règles : \cat{IBAN}, \cat{CARTE\_BANCAIRE}, \cat{IP}, \cat{CLE\_API}, \cat{CRYPTO},
+\cat{PIN} et \cat{PASSEPORT}. Tout s'exécute \textbf{en local, sur processeur}. Restent en
+dehors les autres langues, les PDF scannés, les fichiers \code{.docx} et tout déploiement
+sur un serveur. Le tableau~\ref{tab:exigences} reprend les exigences du PRD.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption[Exigences du projet]{Exigences fonctionnelles (F) et non fonctionnelles (NF) du projet.}
+  \label{tab:exigences}
+  \begin{tabularx}{\textwidth}{|c|Y|}
+    \hline
+    \entete \textbf{ID} & \textbf{Exigence} \\ \hline
+    F1 & Détecter les entités des 13 catégories et renvoyer leurs positions exactes dans le texte original. \\ \hline
+    F2 & Remplacer chaque entité par une étiquette numérotée ; une même valeur garde le même numéro. \\ \hline
+    F3 & Garder localement la table de correspondance entre étiquettes et valeurs. \\ \hline
+    F4 & Traiter les textes longs par passages qui se chevauchent, sans perte ni doublon d'entité. \\ \hline
+    F5 & Mode Document : coller un texte ou charger un fichier, voir le texte masqué et les entités, copier ou télécharger le résultat. \\ \hline
+    F6 & Mode Conversation : masquer chaque message avant l'envoi au LLM, avec une numérotation cohérente sur toute la conversation. \\ \hline
+    F7 & Démasquage : afficher la réponse du LLM avec les vraies valeurs, remises en place localement. \\ \hline
+    F8 & LLM configurable dans le fichier \code{.env}, pour tout fournisseur compatible avec le format d'OpenAI. \\ \hline
+    NF1 & Confidentialité : le texte original et la table de correspondance ne sortent jamais de la machine. \\ \hline
+    NF2 & Exécution sur CPU, sans GPU. \\ \hline
+    NF3 & Latence mesurée ; objectif : moins de 2 secondes pour une page de texte. \\ \hline
+    NF4 & Rappel en priorité : un nom masqué à tort gêne un peu le LLM, un IBAN oublié part chez un tiers. \\ \hline
+    NF5 & Reproductibilité : réglages dans \code{configs/}, graine fixée, mêmes découpages pour les deux modèles. \\ \hline
+  \end{tabularx}
+\end{table}
+
+\section{Critères de réussite}
+\label{sec:criteres}
+
+Les scores se mesurent par entité : précision, rappel et F1, une détection ne comptant que
+si ses limites et sa catégorie sont exactes. Le PRD demande au modèle principal un rappel
+d'au moins 0,90 sur l'ensemble de test, et des scores supérieurs à ceux de la baseline. Il
+retient aussi le \emph{rappel de masquage}, la part des caractères personnels
+effectivement cachés : il mesure la protection réelle, même quand une entité est mal
+délimitée. L'application, enfin, doit fonctionner de bout en bout sans qu'aucune donnée
+détectée n'atteigne le LLM. La latence et la mémoire sur CPU complètent la comparaison des
+deux modèles.
+
+\section{Organisation du travail}
+\label{sec:organisation}
+
+Le projet a été mené en binôme. Pour avancer en parallèle, nous avons
+écrit un contrat d'interfaces avant le code : les catégories, les étiquettes, la méthode
+\code{detect} commune à tous les détecteurs et le format de l'évaluation
+(section~\ref{sec:contrat}). Le code est sur GitHub~\cite{depotmaskme}, et toute
+modification passe par une demande de fusion (\emph{pull request}) relue par l'autre
+membre. Les données, les modèles et les rapports de métriques, trop lourds pour le dépôt,
+sont sur un Google Drive partagé. Les entraînements tournent sur Google Colab (GPU T4),
+l'application sur un ordinateur portable, sur CPU.
+
+\conclusionChapitre
+
+Maskme doit masquer, sur la machine de l'utilisateur, les données personnelles d'un texte
+français avant son envoi à un LLM, puis démasquer la réponse. Le chapitre suivant présente
+les notions sur lesquelles repose cette solution.

@@ -1,0 +1,105 @@
+% ============================================================
+% 4.2 Le modèle baseline à encodeur gelé
+% Partie : Karamo
+% Sources : scripts/models/baseline_model/train.py, configs/baseline_model.yaml,
+% notebooks/02_baseline_model.ipynb, tests/test_baseline_model.py,
+% reports/baseline_model/training_history.json
+% Budget : 2 pages.
+% ============================================================
+\section{Le modèle baseline à encodeur gelé}
+\label{sec:baseline}
+
+La baseline reprend le modèle principal à l'identique, sauf sur un point : l'encodeur
+CamemBERT ne change pas pendant l'entraînement, et seule la tête de classification apprend.
+L'écart entre les deux modèles mesure donc ce qu'apporte l'adaptation de l'encodeur ; c'est
+l'expérience centrale de la proposition~\cite{proposition2026}.
+
+\subsection{Configuration}
+\label{subsec:baseline-protocole}
+
+Pour que l'écart vienne du gel et de rien d'autre, la baseline réutilise sans les modifier
+les fonctions d'entraînement du modèle principal : construction des passages, métriques de
+suivi, empreinte des données et reprise après interruption. Elle apprend sur les mêmes
+textes, découpés de la même façon, avec la même graine (tableau~\ref{tab:config-baseline}).
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption[Configuration de la baseline]{Configuration de la baseline et du modèle
+    principal (dossier \code{configs/}).}
+  \label{tab:config-baseline}
+  \begin{tabularx}{\textwidth}{|l|>{\centering\arraybackslash}p{28mm}|>{\centering\arraybackslash}p{28mm}|Y|}
+    \hline
+    \entete \textbf{Réglage} & \textbf{Baseline} & \textbf{Principal} & \textbf{Raison} \\ \hline
+    Modèle de départ & \multicolumn{2}{c|}{\code{almanach/camembert-base}} & Même point de départ. \\ \hline
+    Passages & \multicolumn{2}{c|}{512 tokens, chevauchement de 128} & Même découpage des textes. \\ \hline
+    Graine, lots & \multicolumn{2}{c|}{graine 42 ; lots de 16} & Mêmes tirages. \\ \hline
+    Régularisation & \multicolumn{2}{c|}{\code{weight\_decay} 0,01 ; montée sur 10~\%} & Mêmes réglages. \\ \hline
+    Encodeur & \textbf{gelé} & entraîné & La variable étudiée. \\ \hline
+    Taux d'apprentissage & \textbf{1e-3} & 3e-5 & Seule une tête neuve apprend ; elle peut apprendre vite. \\ \hline
+    Époques & \textbf{5} & 3 & Une époque coûte trois fois moins ; la meilleure est gardée. \\ \hline
+  \end{tabularx}
+\end{table}
+
+Les deux autres écarts découlent du gel. Le modèle principal ajuste par petites touches un
+encodeur déjà pré-entraîné, d'où un taux d'apprentissage faible. Ici, seule une couche
+initialisée au hasard apprend, et un taux trente fois plus élevé lui permet de converger
+vite ; le PRD prévoyait ce changement. Sans gradient à calculer dans l'encodeur, une époque
+dure 124~s, contre 359~s pour le modèle principal. Nous accordons donc cinq époques à la
+baseline et gardons la meilleure sur la validation : une baseline mal réglée ferait
+paraître bon n'importe quel modèle.
+
+\subsection{Gel de l'encodeur et tests}
+\label{subsec:gel}
+
+L'encodeur (\code{model.roberta}) transforme chaque token en un vecteur de 768 nombres ; la
+tête (\code{model.classifier}) transforme ce vecteur en 13 scores, un par étiquette BIO.
+Geler l'encodeur revient à désactiver le gradient de chacun de ses poids
+(extrait~\ref{lst:gel}), avant de créer le \code{Trainer} de Hugging
+Face~\cite{wolf2020transformers,huggingfacetrainer}. L'optimiseur ne voit alors que la
+tête.
+
+\begin{lstlisting}[caption={[Gel de l'encodeur]Gel de l'encodeur (\code{scripts/models/baseline\_model/train.py}).},label={lst:gel}]
+def freeze_encoder(model) -> None:
+    """Bloque les poids de l'encodeur (model.roberta).
+    Seule la tête (model.classifier) reste à entraîner."""
+    for parametre in model.roberta.parameters():
+        parametre.requires_grad = False
+\end{lstlisting}
+
+Il reste 9~997 poids entraînables sur 110~041~357, soit exactement une couche de 768
+entrées et 13 sorties avec ses biais : $768 \times 13 + 13 = 9\,997$. Le modèle est
+sauvegardé en entier, si bien que le même détecteur et le même script d'évaluation chargent
+les deux modèles.
+
+Un gel raté ne se voit pas : l'entraînement se déroule normalement, et l'on a en réalité
+refait le modèle principal. Cinq tests (\code{tests/test\_baseline\_model.py}), lancés sur
+un CamemBERT miniature en quelques secondes, l'empêchent. Le principal vérifie qu'après
+l'entraînement chaque poids de l'encodeur est identique, au bit près, à sa valeur de départ
+(\code{torch.equal}), et que la tête a changé. Les autres vérifient le nombre de poids
+entraînables, l'alignement des deux configurations, le rechargement dans le détecteur et la
+reprise après interruption. Avec une fonction de gel vide, le test principal échoue bien,
+sur « l'encodeur a bougé ».
+
+\subsection{Entraînement}
+\label{subsec:entrainement-baseline}
+
+L'entraînement tourne sur Google Colab (GPU T4), depuis le notebook \code{02\_baseline\_model},
+sur 53~211 passages d'entraînement et 6~648 de validation. Il compte 16~630 corrections et
+dure 620~s. L'empreinte des données vaut \code{196a2f6d26a7}, comme pour le modèle
+principal : les deux modèles ont appris sur les mêmes textes, au caractère près.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\textwidth]{resultats/baseline_model_entrainement.png}
+  \caption[Entraînement de la baseline]{Entraînement de la baseline : pertes
+    d'entraînement et de validation (échelle logarithmique), puis précision, rappel et F1
+    de validation à chaque époque.}
+  \label{fig:entrainement-baseline}
+\end{figure}
+
+La perte de validation baisse à chaque époque, de 0,098 à 0,064
+(figure~\ref{fig:entrainement-baseline}). Le F1 de validation passe de 0,384 à 0,456,
+0,486, 0,499, puis 0,501 : la courbe a atteint son plateau. Ces scores, calculés sur les
+étiquettes des tokens, servent seulement à choisir l'époque ; les scores finaux viennent du
+protocole commun (section~\ref{sec:resultats-baseline}).
