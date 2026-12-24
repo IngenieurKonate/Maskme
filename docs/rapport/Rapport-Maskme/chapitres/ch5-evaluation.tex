@@ -1,0 +1,164 @@
+% ============================================================
+% Chapitre 5 : Évaluation et comparaison
+% Introduction et conclusion : communes
+% 5.1 : Bachirou — 5.2 et 5.3 : Karamo
+% ============================================================
+\chapter{Évaluation et comparaison}
+\label{chap:evaluation}
+
+% Partie : commune
+\introChapitre
+Ce chapitre mesure ce que vaut chaque détecteur. Un même protocole s'applique à tous
+(section~\ref{sec:protocole}), qui compare aussi les deux modèles. Suivent l'analyse des
+erreurs de la baseline, puis l'évaluation du système complet, modèle et règles, sur les
+treize catégories.
+
+% ------------------------------------------------------------
+% Partie : Bachirou
+% ------------------------------------------------------------
+\section{Protocole d'évaluation commun et comparaison des modèles}
+\label{sec:protocole}
+
+\subsection{Métriques}
+\label{subsec:metriques}
+
+Les détecteurs sont évalués au niveau des entités, par la même fonction
+(fichier \code{metrics.py}). Une entité trouvée est correcte si son début, sa fin
+et sa catégorie correspondent exactement à l'annotation. La \textbf{précision} mesure la
+part des détections justes, le \textbf{rappel} la part des entités retrouvées, et le
+\textbf{F1} leur moyenne harmonique. Pour Maskme, le rappel compte le plus : une donnée
+oubliée part chez le LLM. L'exactitude par token est écartée, car 93~\% des tokens valent
+\code{O} : un modèle qui ne détecte rien obtiendrait 93~\%.
+
+La correspondance exacte ne distingue pas une petite erreur de limite d'une vraie fuite.
+Nous ajoutons donc le \textbf{rappel de masquage} : la part des caractères personnels,
+espaces exclus, couverts par une détection, quelle qu'en soit la catégorie
+(tableau~\ref{tab:rappel-masquage}). Il ne suffit pas seul, car masquer tout le texte
+donnerait 100~\% ; la précision sert à le vérifier.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption[Rappel exact et rappel de masquage]{Trois erreurs en correspondance exacte, trois
+    situations différentes pour l'utilisateur.}
+  \label{tab:rappel-masquage}
+  \begin{tabular}{|l|l|c|c|}
+    \hline
+    \entete \textbf{Attendu} & \textbf{Trouvé} & \textbf{Rappel exact} & \textbf{Rappel de masquage} \\ \hline
+    \code{15552} & \code{(15552)} & faux & 100~\% \\ \hline
+    \code{Koné Moussa} & \code{Koné} & faux & 40~\% \\ \hline
+    \code{Koné Moussa} & rien & faux & 0~\% \\ \hline
+  \end{tabular}
+\end{table}
+
+Tous les scores sont calculés au total, par catégorie et par source (AI4Privacy ou Gretel).
+Pendant l'entraînement, la bibliothèque seqeval~\cite{seqeval} calcule les mêmes mesures sur
+les étiquettes BIO de la validation, pour choisir l'époque ; les résultats de ce chapitre
+viennent de \code{metrics.py}, qui évalue toute la chaîne à partir des positions dans le
+texte. Une matrice de confusion complète les scores : chaque ligne est une catégorie
+annotée, chaque colonne la réponse du détecteur, et sa colonne « Oubliée » compte les
+données non détectées.
+
+\subsection{Ensembles d'évaluation et mesure sur processeur}
+\label{subsec:ensembles}
+
+Trois ensembles servent à l'évaluation, et aucun n'a servi à régler un modèle : le test
+(6~638 textes, 5~999 entités des six catégories du modèle), le test manuel (105 textes,
+166 entités des treize catégories) et les 29 exemples écrits après les règles
+(section~\ref{sec:test-manuel}). Sur le test manuel, un modèle seul n'est noté que sur ses
+six catégories : les sept autres relèvent des règles.
+
+Les performances sur processeur sont mesurées sur une même machine, un ordinateur portable
+Intel Core i5-8265U (4 cœurs, 24 Go de mémoire), avec 4 threads
+(\code{cpu\_performance.py}). Deux cents textes du test, tirés avec la
+graine 42, sont traités un par un comme dans l'application, après dix textes
+d'échauffement ; le chargement du modèle n'est pas compté. Chaque modèle est mesuré dans un
+programme à part, deux fois, dans l'ordre baseline, principal, principal, baseline, puis on
+fait la moyenne : un premier essai, sans cette alternance, faisait paraître le modèle
+mesuré en premier 60~\% plus lent, alors que les deux font le même calcul.
+
+\subsection{Résultats du modèle principal}
+\label{subsec:resultats-principal}
+
+Le modèle principal obtient un F1 de 0,971 au test, avec un rappel de 0,980 qui dépasse
+l'objectif de 0,90, et masque 98,9~\% des caractères personnels
+(tableau~\ref{tab:comparaison-modeles}). Seules 62 entités sur 5~999 (1,0~\%) ne sont
+touchées par aucune détection. Par source, le F1 est de 0,991 sur AI4Privacy et de 0,865 sur
+les documents financiers de Gretel, plus longs et plus variés.
+
+Sur le test manuel, le F1 descend à 0,866. Les noms et les dates de naissance sont tous
+trouvés, y compris les noms africains, rares dans les données d'entraînement. Les adresses
+sont toutes repérées, mais deux sont coupées en deux morceaux. La faiblesse principale porte
+sur les mots de passe : 3 sur 10 seulement sont trouvés exactement (F1 de 0,429). Ceux
+d'AI4Privacy sont des suites aléatoires, comme \code{fcKR4CjnACTy}, et le modèle a retenu
+l'aspect de la valeur plutôt que le contexte « mot de passe : » ; il manque donc des mots
+de passe choisis par une personne, comme \code{Abidjan2024!}. Ce constat a motivé les règles
+de la section~\ref{sec:regles}.
+
+\subsection{Comparaison des deux modèles}
+\label{subsec:comparaison}
+
+Les deux modèles partagent les données, le découpage, la graine et le détecteur ; seule
+change la partie qui apprend. Le fine-tuning complet fait passer le F1 de 0,638 à 0,971 au
+test, et de 0,322 à 0,866 sur le test manuel (tableau~\ref{tab:comparaison-modeles}).
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption[Comparaison des deux modèles]{Baseline et modèle principal : qualité et
+    performances sur une même machine.}
+  \label{tab:comparaison-modeles}
+  \begin{tabular}{|l|c|c|c|c|}
+    \hline
+    \entete & \multicolumn{2}{c|}{\textbf{Test}} & \multicolumn{2}{c|}{\textbf{Test manuel}} \\ \cline{2-5}
+    \entete & \textbf{Baseline} & \textbf{Principal} & \textbf{Baseline} & \textbf{Principal} \\ \hline
+    Précision & 0,554 & 0,963 & 0,270 & 0,849 \\ \hline
+    Rappel & 0,753 & \textbf{0,980} & 0,400 & \textbf{0,884} \\ \hline
+    F1 & 0,638 & \textbf{0,971} & 0,322 & \textbf{0,866} \\ \hline
+    Rappel de masquage & 0,871 & 0,989 & 0,750 & 0,923 \\ \hline
+    \hline
+    Latence moyenne par texte & 175~ms & 171~ms & \multicolumn{2}{c|}{} \\ \hline
+    Latence p95 & 523~ms & 526~ms & \multicolumn{2}{c|}{} \\ \hline
+    Une page de 516 mots & 2,1~s & 1,9~s & \multicolumn{2}{c|}{} \\ \hline
+    Mémoire / taille du modèle & 922~Mo / 440~Mo & 922~Mo / 440~Mo & \multicolumn{2}{c|}{} \\ \hline
+  \end{tabular}
+\end{table}
+
+La baseline laisse passer environ une donnée personnelle sur quatre, le modèle principal
+une sur cinquante. Les plus grands écarts portent sur les dates de naissance (0,32 contre
+0,94 au test), les adresses (0,42 contre 0,95) et les téléphones (0,43 contre 0,98)
+(figure~\ref{fig:comparaison-categories}) : il faut y lire le contexte ou délimiter une
+suite de plusieurs mots, ce que la section~\ref{subsec:morcellement} explique. Les courbes
+d'entraînement le confirment : la baseline plafonne autour de 0,50 en validation après cinq
+époques (figure~\ref{fig:entrainement-baseline}), quand le modèle principal dépasse 0,95 dès
+la première (figure~\ref{fig:entrainement-principal}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{resultats/comparaison_f1_par_categorie.png}
+  \caption[F1 par catégorie des deux modèles]{F1 par catégorie de la baseline et du modèle
+    principal, au test et sur le test manuel.}
+  \label{fig:comparaison-categories}
+\end{figure}
+
+Sur la même machine, les deux modèles ont la même taille et la même vitesse : environ
+170~ms par texte, et 1,9 à 2,1~s pour une page. L'écart de 4~ms est plus petit que la
+variation entre deux mesures d'un même modèle (156 à 189~ms). Geler l'encodeur ne fait
+gagner du temps qu'à l'entraînement ; à l'usage, les deux modèles font exactement le même
+calcul, et le fine-tuning complet améliore la qualité sans ralentir l'application. Avec
+1,9~s par page, le modèle principal tient l'objectif de 2~secondes, sans grande marge ; ces
+temps varient avec la charge de la machine (un essai précédent donnait 116~ms par texte).
+
+% ------------------------------------------------------------
+% Partie : Karamo
+% ------------------------------------------------------------
+\input{chapitres/ch5-2-resultats-baseline}
+\input{chapitres/ch5-3-apport-regles}
+
+% Partie : commune
+\conclusionChapitre
+Avec un encodeur gelé, CamemBERT repère la présence et le type des données personnelles,
+mais les découpe en morceaux ; le fine-tuning complet lui apprend à les délimiter. Les
+règles comblent ensuite ce que le modèle ignore ou rate : le système complet obtient un F1
+de 0,965 et un rappel de masquage de 0,993 sur les treize catégories du test manuel. Le
+chapitre~\ref{chap:application} présente l'application qui s'appuie sur ce détecteur.

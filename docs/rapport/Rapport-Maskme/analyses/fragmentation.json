@@ -1,0 +1,78 @@
+{
+  "baseline/test": {
+    "total": 5999,
+    "exacte": {
+      "nombre": 4516,
+      "part": 0.7528
+    },
+    "morcelee": {
+      "nombre": 710,
+      "part": 0.1184
+    },
+    "oubliee": {
+      "nombre": 344,
+      "part": 0.0573
+    },
+    "une_detection_limite_ou_categorie_fausse": {
+      "nombre": 429,
+      "part": 0.0715
+    }
+  },
+  "main_model/test": {
+    "total": 5999,
+    "exacte": {
+      "nombre": 5878,
+      "part": 0.9798
+    },
+    "morcelee": {
+      "nombre": 9,
+      "part": 0.0015
+    },
+    "oubliee": {
+      "nombre": 62,
+      "part": 0.0103
+    },
+    "une_detection_limite_ou_categorie_fausse": {
+      "nombre": 50,
+      "part": 0.0083
+    }
+  },
+  "baseline/test_manuel": {
+    "total": 95,
+    "exacte": {
+      "nombre": 38,
+      "part": 0.4
+    },
+    "morcelee": {
+      "nombre": 33,
+      "part": 0.3474
+    },
+    "oubliee": {
+      "nombre": 4,
+      "part": 0.0421
+    },
+    "une_detection_limite_ou_categorie_fausse": {
+      "nombre": 20,
+      "part": 0.2105
+    }
+  },
+  "main_model/test_manuel": {
+    "total": 95,
+    "exacte": {
+      "nombre": 84,
+      "part": 0.8842
+    },
+    "morcelee": {
+      "nombre": 3,
+      "part": 0.0316
+    },
+    "oubliee": {
+      "nombre": 6,
+      "part": 0.0632
+    },
+    "une_detection_limite_ou_categorie_fausse": {
+      "nombre": 2,
+      "part": 0.0211
+    }
+  }
+}

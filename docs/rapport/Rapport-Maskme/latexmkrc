@@ -1,0 +1,6 @@
+# Compilation : latexmk (XeLaTeX + bibtex, via biblatex)
+$pdf_mode = 5;          # 5 = xelatex
+$bibtex_use = 2;        # lance bibtex quand il le faut
+$xelatex = 'xelatex -interaction=nonstopmode -file-line-error -synctex=1 %O %S';
+$out_dir = 'build';
+ensure_path('BIBINPUTS', '..');  # bibtex tourne dans build/ : il doit trouver references.bib un dossier plus haut

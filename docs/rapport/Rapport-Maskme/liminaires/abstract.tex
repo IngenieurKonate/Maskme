@@ -1,0 +1,32 @@
+% ============================================================
+% Abstract (traduction anglaise du résumé)
+% Partie : commune
+% ============================================================
+\chapitreLiminaire{Abstract}
+
+\begin{english}
+Sharing a text with a large language model (LLM) also means sharing the personal data it
+contains: names, addresses, phone numbers, bank details, sometimes passwords. This project
+presents Maskme, a tool that runs on the user's own computer. It finds this data in French
+text, replaces it with numbered labels before the text is sent, then puts the real values
+back into the LLM's reply.
+
+Detection covers thirteen categories. The six that depend on context, such as a name or a
+date of birth, are handled by a CamemBERT model trained for named entity recognition on the
+French parts of the AI4Privacy and Gretel datasets. The seven with a fixed format, such as
+an IBAN or a card number, are handled by rules checked with a checksum or a keyword. We
+compare two ways of adapting CamemBERT: training the whole model, or only one layer on top
+of a frozen encoder. Full fine-tuning reaches an entity-level F1 of 0.971 on the test set
+and 0.866 on 105 realistic hand-written texts. The frozen encoder drops to 0.638 and
+0.322: it finds the data but splits it into pieces. Combined with the rules, the model
+reaches an F1 of 0.965 over the thirteen categories and masks 99.3\% of the personal
+characters in the realistic texts.
+
+A local application puts this detector in the user's hands: Document mode masks a text or
+a file, and Conversation mode lets the user chat with an LLM. The LLM only ever receives
+labels; the original text and the mapping table never leave the machine.
+
+\medskip
+\noindent\textbf{Keywords:} named entity recognition, CamemBERT, personal data,
+pseudonymisation, large language models.
+\end{english}

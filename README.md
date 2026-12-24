@@ -124,9 +124,9 @@ Hyperparamètres du modèle principal ([`configs/main_model.yaml`](configs/main_
 - **[AI4Privacy pii-masking-200k](https://huggingface.co/datasets/ai4privacy/pii-masking-200k)**, partie française : 61 958 phrases synthétiques annotées.
 - **[Gretel synthetic_pii_finance_multilingual](https://huggingface.co/datasets/gretelai/synthetic_pii_finance_multilingual)**, partie française : 4 426 documents financiers.
 
-Chaque source est nettoyée (étiquettes ramenées aux 6 catégories du modèle, entités adjacentes fusionnées, chevauchements résolus, doublons supprimés), découpée en train / validation / test (80 / 10 / 10), puis les deux sources sont réunies et mélangées.
+Chaque source est nettoyée (étiquettes ramenées aux 6 catégories du modèle, entités adjacentes fusionnées, chevauchements résolus, doublons supprimés, dates de naissance sans contexte de naissance passées en `O`), découpée en train / validation / test (80 / 10 / 10), puis les deux sources sont réunies et mélangées.
 
-Un **jeu de test manuel** de 105 textes réalistes, écrits à la main, complète l'évaluation. Les données synthétiques sont régulières ; ce jeu mesure ce que le modèle vaut sur des textes qui leur ressemblent moins.
+Un **jeu de test manuel** de 105 textes réalistes, écrits à la main, complète l'évaluation. Les données synthétiques sont régulières ; ce jeu mesure ce que le modèle vaut sur des textes qui leur ressemblent moins. Vingt-neuf textes de plus, écrits après les règles des mots de passe et des e-mails, servent à mesurer ces deux règles.
 
 Les données et les modèles entraînés restent sur un Google Drive partagé, jamais sur GitHub (voir [`data/indication.md`](data/indication.md)).
 
@@ -134,7 +134,9 @@ Les données et les modèles entraînés restent sur un Google Drive partagé, j
 
 ---
 
-## Résultats du modèle principal
+## Résultats
+
+### Modèle principal
 
 Mesures au niveau de l'**entité** : une détection n'est juste que si ses bornes et sa catégorie sont exactes.
 
@@ -171,9 +173,24 @@ Toutes les métriques sont dans [`reports/main_model/`](reports/main_model/), le
 
 </details>
 
-**Sur CPU** (Intel Core i5-8265U, 4 threads) : 148 ms par texte en moyenne, 450 ms au 95e centile, 931 Mo de mémoire au maximum, pour un modèle de 440 Mo. Une page d'environ 500 mots est traitée en 1,6 s.
+### Baseline, modèle principal et système complet
 
-**Limite connue** : le modèle manque la plupart des mots de passe choisis par un humain (`Abidjan2024!`), car ceux des données d'entraînement sont des suites aléatoires. Le renfort par règles sert à combler ce trou.
+F1 par entité. Le système complet (modèle principal + règles) est celui de l'application.
+
+<div align="center">
+
+| | Baseline | Modèle principal | Système complet |
+|:---|:---:|:---:|:---:|
+| Test, 6 catégories | 0,638 | 0,971 | 0,964 |
+| Test manuel, 6 catégories | 0,322 | 0,866 | 0,944 |
+| **Test manuel, 13 catégories** | | | **0,965** |
+| Mots de passe et e-mails, textes écrits après les règles | | 0,389 | 0,981 |
+
+</div>
+
+Sur les 13 catégories du test manuel, le système complet masque **99,3 %** des caractères personnels. Le modèle seul manque la plupart des mots de passe choisis par un humain (`Abidjan2024!`), car ceux des données d'entraînement sont des suites aléatoires : avec les règles, le F1 des mots de passe passe de 0,429 à 1,000 sur le test manuel. Sur le test, le système perd un peu de F1 : Gretel n'annote qu'une des deux copies des e-mails écrits dans un lien `mailto:`, alors que les règles masquent les deux.
+
+**Sur CPU**, sur une même machine (Intel Core i5-8265U, 4 threads), les deux modèles ont la même taille (440 Mo) et la même vitesse : environ 170 ms par texte, et 1,9 à 2,1 s pour une page d'environ 500 mots. Le détail est dans [`notebooks/04_comparaison.ipynb`](notebooks/04_comparaison.ipynb) et [`reports/comparaison/`](reports/comparaison/).
 
 ---
 
@@ -181,10 +198,10 @@ Toutes les métriques sont dans [`reports/main_model/`](reports/main_model/), le
 
 Une application web qui tourne entièrement en local : un petit serveur **FastAPI**, qui n'écoute que `127.0.0.1`, et une page HTML, CSS et JavaScript ouverte dans le navigateur :
 
-| Page | Ce qu'elle fait |
+| Mode | Ce qu'il fait |
 |:---|:---|
-| **Masquage** | Coller un texte ou charger un `.txt` ou un `.pdf`, relire le texte masqué, l'exporter |
-| **Chat** | Discuter avec un LLM : chaque message est masqué avant l'envoi, chaque réponse est démasquée à l'arrivée |
+| **Document** | Coller un texte ou charger un `.txt` ou un `.pdf`, relire le texte masqué, l'exporter |
+| **Conversation** | Discuter avec un LLM : chaque message est masqué avant l'envoi, chaque réponse est démasquée à l'arrivée |
 
 ---
 
@@ -206,7 +223,7 @@ Puis remplir `.env` :
 | Variable | Rôle |
 |:---|:---|
 | `RACINE_DRIVE` | Chemin local du dossier `Maskme` sur le Drive, par exemple `G:/Mon Drive/Colab_projects/projet_nlp_bdia3/Maskme` |
-| `LLM_API_KEY` | Clé API du LLM utilisé par la page Chat |
+| `LLM_API_KEY` | Clé API du LLM utilisé par le mode Conversation |
 | `LLM_MODEL` | Nom du modèle LLM |
 | `LLM_BASE_URL` | Adresse de l'API du LLM, au format OpenAI (par défaut Mistral : `https://api.mistral.ai/v1`) |
 
@@ -216,9 +233,15 @@ Le fichier `.env` est ignoré par Git : les clés ne quittent pas la machine.
 
 ```bash
 python -m src.app                             # lancer l'application (http://127.0.0.1:8000)
-pytest                                        # lancer les tests
-python -m scripts.evaluation.run main_model   # évaluer un modèle (ou : baseline)
+pytest                                        # lancer les tests (136)
+python -m scripts.evaluation.run main_model   # évaluer un modèle : scores, vitesse, matrices de confusion (ou : baseline)
+python -m scripts.models.rules.evaluate       # évaluer les règles et le système complet sur le test manuel
+python scripts/sync_reports.py                # recopier les rapports du Drive dans reports/
 ```
+
+Au démarrage, l'application charge le modèle principal depuis le Drive : comptez environ 25 secondes quand Google Drive a déjà le fichier sur le disque, plusieurs minutes sinon.
+
+Les **données** se préparent avec [`notebooks/01_data_preparation.ipynb`](notebooks/01_data_preparation.ipynb), et la **comparaison** des modèles se refait avec [`notebooks/04_comparaison.ipynb`](notebooks/04_comparaison.ipynb), en local.
 
 Pour **entraîner** un modèle, ouvrir [`notebooks/02_baseline_model.ipynb`](notebooks/02_baseline_model.ipynb) ou [`notebooks/03_main_model.ipynb`](notebooks/03_main_model.ipynb) avec un kernel Google Colab sur GPU. La procédure est détaillée dans [`docs/collaboration.md`](docs/collaboration.md#35-google-colab--entraîner-sur-gpu).
 
@@ -231,21 +254,31 @@ Pour **entraîner** un modèle, ouvrir [`notebooks/02_baseline_model.ipynb`](not
 
 ```
 Maskme/
-├── configs/           # hyperparamètres : baseline, modèle principal, évaluation
-├── data/              # vide sur GitHub, les données sont sur le Drive
-├── docs/              # PRD, organisation du travail, proposition initiale
-├── notebooks/         # 00 exploration → 01 préparation → 02 baseline → 03 modèle principal → 04 comparaison
-├── reports/           # métriques (JSON) et figures (PNG)
+├── configs/              # hyperparamètres : baseline, modèle principal, évaluation
+├── data/                 # vide sur GitHub : les données sont sur le Drive (voir data/indication.md)
+├── docs/
+│   ├── PRD.md            # besoin, périmètre, exigences, contrat d'interfaces
+│   ├── collaboration.*   # répartition des tâches et méthode de travail (md, tex, pdf)
+│   ├── rapport/          # rapport final du projet (PDF)
+│   ├── assets/           # logos et miniature de la vidéo
+│   └── Proposition_projet_NLP_Filtre_local.pdf
+├── notebooks/            # 00 exploration → 01 préparation → 02 baseline → 03 modèle principal → 04 comparaison
+├── reports/
+│   ├── baseline_model/   # métriques et vitesse de la baseline
+│   ├── main_model/       # métriques et vitesse du modèle principal
+│   ├── comparaison/      # baseline / modèle principal, règles et système complet
+│   └── figures/          # graphiques (PNG)
 ├── scripts/
-│   ├── data/          # chargement, nettoyage, découpage, test manuel, alignement BIO
-│   ├── evaluation/    # métriques par entité, performances CPU, graphiques
-│   └── models/        # entraînement de la baseline et du modèle principal
+│   ├── data/             # chargement, nettoyage, découpage, test manuel, exemples des règles, alignement BIO
+│   ├── evaluation/       # métriques par entité, vitesse sur CPU, graphiques, évaluation complète (run.py)
+│   ├── models/           # entraînement de la baseline et du modèle principal, évaluation des règles
+│   └── sync_reports.py   # copie des rapports du Drive vers reports/
 ├── src/
-│   ├── app/           # application web : serveur FastAPI et page HTML/CSS/JS
-│   ├── models/        # étiquettes, interface Detector, détecteurs
-│   ├── services/      # anonymisation, lecture de fichiers, chat
-│   └── config.py      # chemins vers le Drive partagé
-└── tests/
+│   ├── app/              # application web : serveur FastAPI et page HTML/CSS/JS
+│   ├── models/           # étiquettes, interface Detector, détecteurs CamemBERT, à règles et combiné
+│   ├── services/         # anonymisation, lecture de fichiers, chat avec le LLM
+│   └── config.py         # chemins vers le Drive partagé
+└── tests/                # tests automatiques (pytest)
 ```
 
 Le code est séparé en deux mondes qui ne se mélangent pas : `scripts/` produit les données et les modèles, `src/` les utilise. Toute la logique de détection passe par une interface commune `Detector` ([`src/models/detector.py`](src/models/detector.py)), si bien que l'application ne sait pas si elle parle au modèle, aux règles ou aux deux.
@@ -260,12 +293,13 @@ Le code est séparé en deux mondes qui ne se mélangent pas : `scripts/` produi
 | Élément | État |
 |:---|:---|
 | Exploration et préparation des données | ✅ Terminées |
-| Alignement BIO, détecteur CamemBERT, code d'évaluation | ✅ En place |
+| Alignement BIO, détecteur CamemBERT, code d'évaluation | ✅ Terminés |
 | Modèle principal | ✅ Entraîné et évalué |
-| Modèle baseline | ⏳ En cours |
-| Détecteur à règles et détecteur combiné | ⏳ En cours |
-| Comparaison des deux modèles | ⏳ En cours |
-| Application web (FastAPI) | 🔧 Squelette en place |
+| Modèle baseline | ✅ Entraîné et évalué |
+| Détecteur à règles et détecteur combiné | ✅ Terminés et évalués |
+| Comparaison des modèles et du système complet | ✅ Terminée |
+| Application web (FastAPI) | ✅ Fonctionnelle |
+| Rapport final | ✅ Terminé |
 
 </details>
 
@@ -273,6 +307,7 @@ Le code est séparé en deux mondes qui ne se mélangent pas : `scripts/` produi
 
 - [**PRD**](docs/PRD.md) : besoin, périmètre, exigences, critères de réussite, contrat d'interfaces.
 - [**Collaboration**](docs/collaboration.md) ([PDF](docs/collaboration.pdf)) : répartition des tâches, planning, méthode de travail.
+- [**Rapport final**](docs/rapport/Rapport-Maskme.pdf) : le projet complet, de l'exploration des données à l'application.
 - [**Proposition initiale**](docs/Proposition_projet_NLP_Filtre_local.pdf).
 
 ## Équipe

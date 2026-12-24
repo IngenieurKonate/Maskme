@@ -1,0 +1,104 @@
+% ============================================================
+% 5.3 Évaluation du système complet (modèle et règles) sur le test manuel
+% Partie : Karamo
+% Sources : reports/comparaison/metrics_rules_test_manuel.json,
+% reports/comparaison/metrics_combined_test_manuel.json,
+% reports/main_model/metrics_test_manuel.json, scripts/models/rules/evaluate.py,
+% docs/PRD.md (section 7.3)
+% Budget : 1,5 page.
+% ============================================================
+\section{Évaluation du système complet}
+\label{sec:apport-regles}
+
+L'application utilise le détecteur combiné, qui couvre les treize catégories. Nous
+l'évaluons sur le test manuel, le seul ensemble où les catégories à règles ont des valeurs
+réalistes : dans les données synthétiques, la plupart des numéros de carte ne passent pas
+la clé de Luhn. Le test manuel contient au moins dix entités de chaque catégorie, et des
+pièges non annotés, comme un numéro de commande qui échoue à la clé de Luhn. Le barème est
+celui des deux modèles ; la commande \code{python -m scripts.models.rules.evaluate} évalue
+les règles seules sur leurs 9 catégories et le détecteur combiné sur les 13.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption[Apport des règles sur le test manuel]{F1 sur le test manuel, avant et après
+    l'ajout des règles (\code{reports/main\_model/} et \code{reports/comparaison/}).}
+  \label{tab:apport-regles}
+  \label{tab:regles-categories}
+  \begin{tabularx}{\textwidth}{|Y|c|c|c|}
+    \hline
+    \entete \textbf{Catégorie} & \textbf{Modèle seul} & \textbf{Modèle et règles}
+      & \textbf{Rappel de masquage} \\ \hline
+    \cat{NOM}             & 0,978 & 0,978 & 1,000 \\ \hline
+    \cat{EMAIL}           & 0,762 & \textbf{1,000} & 1,000 \\ \hline
+    \cat{TELEPHONE}       & 0,909 & 0,947 & 0,992 \\ \hline
+    \cat{ADRESSE}         & 0,640 & 0,667 & 0,938 \\ \hline
+    \cat{DATE\_NAISSANCE} & 1,000 & 1,000 & 1,000 \\ \hline
+    \cat{MOT\_DE\_PASSE}  & 0,429 & \textbf{1,000} & 1,000 \\ \hline
+    \cat{IBAN}, \cat{IP}, \cat{CLE\_API}, \cat{CRYPTO}, \cat{PIN}, \cat{PASSEPORT}
+                          & -- & 1,000 & 1,000 \\ \hline
+    \cat{CARTE\_BANCAIRE} & -- & 0,952 & 1,000 \\ \hline
+    \textbf{Global} & 0,866 & \textbf{0,965} & \textbf{0,993} \\ \hline
+    Entités évaluées & 95 (6 catégories) & 166 (13 catégories) & 166 \\ \hline
+  \end{tabularx}
+\end{table}
+
+Sur les 166 entités des treize catégories, le système complet obtient un F1 de 0,965 et
+masque 99,3~\% des caractères personnels (tableau~\ref{tab:apport-regles}) ; les règles
+seules, sur leurs neuf catégories, atteignent 0,995. Les deux règles ajoutées après l'évaluation du modèle
+principal corrigent les faiblesses visées : le F1 des mots de passe passe de 0,429 à 1,000, celui des e-mails de 0,762 à
+1,000. Les sept catégories propres aux règles obtiennent un F1 de 1,000, sauf la carte
+bancaire (0,952), pour une seule détection en trop. Les règles corrigent aussi des erreurs
+de catégorie du modèle, qui avait étiqueté deux morceaux d'un IBAN belge comme
+\cat{TELEPHONE} et la fin d'un numéro de carte comme \cat{ADRESSE} : la précision du
+téléphone passe de 0,833 à 1,000.
+
+\paragraph{Erreur sur un numéro ivoirien.}
+La détection en trop a une seule cause. Le numéro « +225 07 08 09 10 11 » compte 13
+chiffres, commence par un 2 et passe la clé de Luhn : la règle des cartes le prend pour
+une carte, et comme la règle l'emporte, le système l'étiquette \cat{CARTE\_BANCAIRE}. La
+donnée reste masquée, à l'exception du signe « + » : l'erreur porte sur le nom de
+l'étiquette, pas sur la protection. Le test manuel servant à l'évaluation finale, nous
+n'avons pas corrigé la règle après coup.
+
+\paragraph{Sur des exemples nouveaux.}
+Les mots de passe et les e-mails du test manuel ont servi à repérer la faiblesse du modèle,
+avant l'écriture des deux règles ajoutées. Nous avons donc aussi mesuré ces règles sur
+29 textes écrits après elles, sans regarder leur code (section~\ref{sec:test-manuel} et
+tableau~\ref{tab:exemples-nouveaux}). Le seul oubli est un mot de passe introduit par
+« code d'accès », expression absente des mots-clés de la règle ; aucun des quatre pièges,
+comme « Pensez à changer votre mot de passe », n'est masqué.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption[Règles sur des exemples nouveaux]{Entités retrouvées exactement sur les 29 textes
+    écrits après les règles (\code{reports/comparaison/metrics\_rules\_test\_regles.json}).}
+  \label{tab:exemples-nouveaux}
+  \begin{tabular}{|l|c|c|c|}
+    \hline
+    \entete & \textbf{Modèle seul} & \textbf{Règles seules} & \textbf{Modèle et règles} \\ \hline
+    \cat{MOT\_DE\_PASSE} (14) & 1 & 13 & 13 \\ \hline
+    \cat{EMAIL} (13) & 6 & 13 & 13 \\ \hline
+    F1 global & 0,389 & 0,981 & 0,981 \\ \hline
+  \end{tabular}
+\end{table}
+
+\paragraph{Sur l'ensemble de test.}
+Le test n'annote que les six catégories du modèle, sur lesquelles nous comparons aussi le
+modèle seul et le système complet. Le système obtient un F1 de 0,964, contre 0,971 pour le
+modèle seul, et un rappel de masquage de 0,990, contre 0,989. La baisse vient surtout de la
+précision des e-mails, de 0,986 à 0,874 : dans les documents de Gretel, un e-mail apparaît
+souvent deux fois, dans un lien Markdown « [adresse](mailto:adresse) », et une seule copie
+est annotée. La règle masque les deux, ce qui protège l'utilisateur mais compte comme une
+erreur. La règle des mots de passe fait aussi 16 détections en trop, parfois de vraies
+erreurs : dans « réinitialisez votre mot de passe à https://\dots{} », elle prend l'adresse
+du site pour un mot de passe.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{resultats/comparaison_systeme_13_categories.png}
+  \caption[Système complet sur les 13 catégories]{F1 du système complet sur les treize
+    catégories du test manuel ; les traits noirs indiquent le modèle seul.}
+  \label{fig:systeme-13}
+\end{figure}

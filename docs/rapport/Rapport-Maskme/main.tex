@@ -1,0 +1,164 @@
+% ============================================================
+% Rapport du projet Maskme — module de traitement automatique du langage
+% Compilation : latexmk (XeLaTeX + bibtex via biblatex), voir latexmkrc.
+% Préambule repris du modèle PFE BD&IA (ENSA Tétouan), adapté au français.
+% ============================================================
+\documentclass[a4paper,11pt,oneside]{report}
+
+% ------------------------------------------------------------
+% Mathématiques (avant fontspec et unicode-math)
+% ------------------------------------------------------------
+\usepackage{amsmath}
+
+% ------------------------------------------------------------
+% Graphiques et couleurs
+% ------------------------------------------------------------
+\usepackage{graphicx}
+\usepackage[table]{xcolor}
+% Couleurs de la charte Maskme (thème clair, pour l'imprimé)
+\definecolor{encre}{HTML}{0C0D12}       % texte, fond de l'application
+\definecolor{ardoise}{HTML}{5B6072}     % texte secondaire sur papier
+\definecolor{indigovif}{HTML}{6A5CFF}   % indigo de la marque : titres et formes seulement
+\definecolor{indigo}{HTML}{4A3CE0}      % indigo profond : étiquettes et texte indigo sur papier
+\definecolor{indigovoile}{HTML}{E4E1FF} % fond d'une étiquette sur papier
+\definecolor{ambre}{HTML}{FFB21E}       % donnée exposée, et rien d'autre
+\colorlet{mycolor}{indigo}              % couleur d'accent du modèle ENSA, alignée sur la marque
+\definecolor{grisclair}{HTML}{E9E9E9}
+\definecolor{orangeboite}{HTML}{C2410C}
+\definecolor{orangefond}{HTML}{FFF7ED}
+\graphicspath{{figures/}}
+
+% ------------------------------------------------------------
+% Mise en page (géométrie du modèle)
+% ------------------------------------------------------------
+\usepackage[a4paper,margin=25mm,headheight=14pt]{geometry}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{titletoc}
+\usepackage[export]{adjustbox}
+\usepackage{qrcode}  % codes QR de la page Ressources  % valign=t : aligner des images par le haut
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+
+% ------------------------------------------------------------
+% Polices (XeLaTeX)
+% ------------------------------------------------------------
+\usepackage{fontspec}
+\usepackage{unicode-math}
+% Latin Modern, la police par défaut de LaTeX (celle d'Overleaf) : texte, maths et code
+% (sans \setmainfont, fontspec prend déjà Latin Modern Roman)
+\setmathfont{latinmodern-math.otf}
+\setmonofont{lmmono10-regular.otf}[
+  BoldFont=lmmonolt10-bold.otf, ItalicFont=lmmono10-italic.otf,
+  HyphenChar=None]  % pas de coupure dans le code
+
+% ------------------------------------------------------------
+% Tableaux et figures
+% ------------------------------------------------------------
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{float}
+\usepackage[labelfont=bf,labelsep=endash,font=small]{caption}
+\usepackage{subcaption}
+
+% ------------------------------------------------------------
+% Diagrammes
+% ------------------------------------------------------------
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
+
+% ------------------------------------------------------------
+% Code, encadrés
+% ------------------------------------------------------------
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+
+% ------------------------------------------------------------
+% Langue : français (avant biblatex)
+% ------------------------------------------------------------
+\usepackage{polyglossia}
+\setmainlanguage{french}
+\setotherlanguage{english}
+
+% ------------------------------------------------------------
+% Bibliographie (biblatex, moteur bibtex : biber est cassé sur cette machine)
+% ------------------------------------------------------------
+% biber est cassé sur cette machine (extraction arm64) : moteur bibtex, avertissement attendu filtré
+\usepackage{silence}
+\WarningFilter{biblatex}{Using fall-back bibtex backend}
+% Avec le moteur bibtex et sorting=none, biblatex compare l'ordre des citations d'une
+% passe à l'autre et redemande toujours une passe, même quand tout est résolu
+% (vérifié le 21/12 : chaque \ref a son \label, citations numérotées de 1 à 21).
+% Un renvoi réellement manquant garde son propre avertissement, qui n'est pas filtré.
+\WarningFilter{latex}{There were undefined references}
+\WarningFilter{biblatex}{Please (re)run BibTeX}
+\usepackage{csquotes}
+\usepackage[backend=bibtex,style=numeric,sorting=none,defernumbers=true,maxbibnames=4,minbibnames=3]{biblatex}
+\addbibresource{references.bib}
+% Autorise la coupure des longues URL de la bibliographie
+\setcounter{biburlnumpenalty}{9000}
+\setcounter{biburlucpenalty}{9000}
+\setcounter{biburllcpenalty}{9000}
+
+% ------------------------------------------------------------
+% Hyperliens (en dernier)
+% ------------------------------------------------------------
+\usepackage[hypertexnames=false]{hyperref}
+\hypersetup{
+  colorlinks=true, linkcolor=black, citecolor=black,
+  filecolor=black, urlcolor=black,
+  pdftitle={Maskme : masquer localement les données personnelles avant l'envoi à un LLM},
+  pdfauthor={Sylla Karamo, Konate Bachirou},
+  pdflang={fr}
+}
+\usepackage{bookmark}
+
+% Réglages communs au document
+\input{preambule}
+
+\begin{document}
+
+% ============================================================
+% Pages liminaires (numérotation romaine)
+% ============================================================
+\pagenumbering{Roman}
+\input{liminaires/page-de-garde}
+\input{liminaires/remerciements}
+\input{liminaires/resume}
+\input{liminaires/abstract}
+
+\addtocontents{toc}{\protect\enlargethispage{1.5\baselineskip}}\tableofcontents
+\input{liminaires/abreviations}
+\listoffigures
+\listoftables
+
+% ============================================================
+% Corps du rapport (numérotation arabe)
+% ============================================================
+\cleardoublepage
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+\input{chapitres/introduction-generale}
+\input{chapitres/ch1-contexte}
+\input{chapitres/ch2-etat-de-l-art}
+\input{chapitres/ch3-donnees}
+\input{chapitres/ch4-modeles}
+\input{chapitres/ch5-evaluation}
+\input{chapitres/ch6-application}
+\input{chapitres/conclusion-generale}
+
+% ============================================================
+% Références et annexes
+% ============================================================
+\input{chapitres/references}
+\input{chapitres/ressources}
+
+% Page de fin
+\pagedefin
+
+
+\end{document}
