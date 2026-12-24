@@ -1,0 +1,5 @@
+Jeu,Modèle,Précision,Rappel,F1,Rappel de masquage
+test,Baseline,0.5538,0.7528,0.6382,0.8711
+test,Modèle principal,0.9625,0.9798,0.9711,0.9885
+test_manuel,Baseline,0.2695,0.4,0.322,0.7498
+test_manuel,Modèle principal,0.8485,0.8842,0.866,0.9227
