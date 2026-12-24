@@ -1,0 +1,50 @@
+% ============================================================
+% Conclusion générale et perspectives
+% Partie : commune
+% Budget : 1 page.
+% ============================================================
+\chapitreNonNumerote{Conclusion générale et perspectives}
+
+Ce projet partait d'un constat simple : un texte confié à un LLM emporte les données
+personnelles qu'il contient. Nous voulions savoir avec quelle efficacité un CamemBERT
+fine-tuné, déployé localement, peut détecter et masquer ces données dans des documents
+français avant leur envoi.
+
+Sur les six catégories qui dépendent du contexte, le modèle fine-tuné obtient un F1 de
+0,971 sur l'ensemble de test et de 0,866 sur des textes réalistes écrits à la main ; son
+rappel au test, 0,980, dépasse l'objectif de 0,90. Avec l'encodeur gelé et une seule
+couche entraînée, ces scores tombent à 0,638 et 0,322 : le modèle gelé repère la plupart
+des données, mais les découpe. Le fine-tuning lui apprend à délimiter une donnée entière
+et à lire le contexte qui fait d'une date une date de naissance.
+
+Des règles vérifiées couvrent ensuite les sept catégories à format fixe et renforcent les mots de
+passe et les e-mails : le système complet atteint un F1 de 0,965 et masque 99,3~\% des
+caractères personnels du test manuel. L'application rend cette protection utilisable : le
+texte original et la table de correspondance restent sur la machine, et le LLM ne reçoit
+que des étiquettes.
+
+Le projet nous a aussi appris une méthode. Un contrat d'interfaces écrit avant le code
+nous a permis de travailler en parallèle, et une comparaison qui ne change qu'une variable
+rend son résultat lisible. Une évaluation sur des textes réalistes montre enfin des
+faiblesses que le score de test cachait : le mot de passe, à 0,995 au test, tombait à
+0,429 sur le test manuel. Repérée grâce à cette évaluation, la faiblesse a été corrigée par les
+règles : le F1 des mots de passe atteint 1,000 sur le test manuel et 0,963 sur des textes écrits
+après les règles.
+
+\section*{Perspectives}
+
+\begin{itemize}
+  \item Affiner la règle des mots de passe, qui prend parfois une URL ou un nom d'utilisateur
+        après « mot de passe », et lui ajouter des mots-clés comme « code d'accès ».
+  \item Distinguer un téléphone international d'une carte bancaire, par le préfixe « + »
+        et les mots voisins, et vérifier la somme de contrôle des adresses Ethereum
+        (EIP-55~\cite{eip55}).
+  \item Couvrir les quasi-identifiants, comme un identifiant dérivé d'un nom ou un lieu de
+        naissance, et donner une étiquette propre aux mots masqués à la main.
+  \item Évaluer une tête séquentielle, par exemple un BiLSTM, sur l'encodeur gelé, pour
+        séparer la part de l'encodeur et celle de la tête (section~\ref{subsec:morcellement}).
+  \item Réduire la latence sur CPU par quantification ou distillation, et élargir les
+        entrées aux PDF scannés et aux fichiers \code{.docx}.
+  \item Intégrer le filtre à l'interface d'un assistant, sous forme d'extension de
+        navigateur, comme l'envisageait la proposition du projet.
+\end{itemize}

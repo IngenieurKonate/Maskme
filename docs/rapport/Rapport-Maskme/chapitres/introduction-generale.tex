@@ -1,0 +1,55 @@
+% ============================================================
+% Introduction générale
+% Partie : commune
+% Budget : 1,5 page.
+% ============================================================
+\chapitreNonNumerote{Introduction générale}
+
+Les assistants fondés sur un LLM résument, corrigent et rédigent à la demande. Pour s'en
+servir, on leur confie des textes : un courrier, un contrat, un CV, un échange avec un
+client. Ces textes contiennent des noms, des adresses, des numéros de téléphone, des IBAN,
+parfois des mots de passe, qui partent alors vers les serveurs du fournisseur. Les retirer
+à la main prend du temps, et il suffit d'en oublier un.
+
+Ce projet, réalisé dans le cadre du module de traitement automatique du langage, propose
+Maskme, un outil qui fait ce travail sur l'ordinateur de l'utilisateur. Maskme détecte
+les données personnelles d'un texte français, les remplace par des étiquettes numérotées
+comme \etiq{NOM\_1} ou \etiq{IBAN\_1}, et n'envoie au LLM que cette version masquée.
+Quand la réponse revient, il remet les vraies valeurs à leur place, toujours en local.
+
+La question qui guide le travail est la suivante : avec quelle efficacité un modèle
+CamemBERT fine-tuné, déployé localement, peut-il détecter et masquer les données
+personnelles de documents français avant leur partage avec un LLM externe ?
+
+Pour y répondre, nous avons construit trois détecteurs qui partagent la même interface.
+Un CamemBERT fine-tuné détecte les six catégories qui dépendent du contexte, comme un nom
+ou une date de naissance. Des règles, vérifiées par une somme de contrôle quand le format
+en prévoit une, détectent sept catégories à format fixe, comme l'IBAN ou la carte
+bancaire. Un détecteur combiné réunit les deux. L'expérience centrale compare deux façons
+d'adapter CamemBERT, sur les mêmes données et le même découpage : entraîner une seule
+couche au-dessus d'un encodeur gelé, ou entraîner tout le modèle. Une application locale
+met enfin le détecteur au service de l'utilisateur, en deux modes : Document, pour
+masquer un texte ou un fichier, et Conversation, pour discuter avec un LLM sans lui
+livrer ses données.
+
+Le travail apporte :
+\begin{itemize}
+  \item un détecteur de données personnelles pour le français, qui couvre treize
+        catégories et tourne sur un processeur ordinaire ;
+  \item une comparaison contrôlée de l'encodeur gelé et du fine-tuning complet, qui
+        mesure ce que l'adaptation de l'encodeur apporte et explique d'où vient l'écart ;
+  \item une évaluation sur des textes réalistes écrits à la main, en plus des données
+        synthétiques, avec une mesure de la part des caractères personnels effectivement
+        cachés ;
+  \item une application locale dont les tests vérifient que le LLM ne reçoit aucune donnée
+        détectée.
+\end{itemize}
+
+Le rapport suit l'ordre du travail. Le chapitre~\ref{chap:contexte} pose le problème, les
+exigences et les critères de réussite. Le chapitre~\ref{chap:etat-art} présente la
+reconnaissance d'entités nommées, CamemBERT et les outils existants. Le
+chapitre~\ref{chap:donnees} décrit les données et leur préparation. Le
+chapitre~\ref{chap:modeles} présente les trois détecteurs, et le
+chapitre~\ref{chap:evaluation} les évalue avec un même protocole. Le
+chapitre~\ref{chap:application} décrit l'application. La conclusion répond à la question
+de recherche et ouvre des perspectives.

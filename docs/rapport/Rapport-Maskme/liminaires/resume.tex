@@ -1,0 +1,33 @@
+% ============================================================
+% Résumé
+% Partie : commune
+% ============================================================
+\chapitreLiminaire{Résumé}
+
+Confier un texte à un grand modèle de langue (LLM), c'est aussi lui confier les données
+personnelles qu'il contient : des noms, des adresses, des numéros de téléphone, des
+coordonnées bancaires, parfois des mots de passe. Ce projet présente Maskme, un outil qui
+s'exécute sur l'ordinateur de l'utilisateur. Il repère ces données dans un texte français,
+les remplace par des étiquettes numérotées avant l'envoi, puis remet les vraies valeurs
+dans la réponse du LLM.
+
+La détection couvre treize catégories. Les six qui dépendent du contexte, comme le nom ou
+la date de naissance, sont confiées à un modèle CamemBERT entraîné à la reconnaissance
+d'entités nommées sur les parties françaises des jeux de données AI4Privacy et Gretel. Les
+sept qui ont un format fixe, comme l'IBAN ou le numéro de carte, sont confiées à des règles
+vérifiées par une somme de contrôle ou un mot-clé. Nous comparons deux façons d'adapter
+CamemBERT : entraîner tout le modèle, ou seulement une couche au-dessus d'un encodeur gelé.
+Le fine-tuning complet atteint un F1 par entité de 0,971 sur l'ensemble de test et de
+0,866 sur 105 textes réalistes écrits à la main. L'encodeur gelé tombe à 0,638 et 0,322 :
+il repère les données, mais les découpe en morceaux. Associé aux règles, le modèle obtient
+un F1 de 0,965 sur les treize catégories et masque 99,3~\% des caractères personnels des
+textes réalistes.
+
+Une application locale met ce détecteur entre les mains de l'utilisateur : le mode
+Document masque un texte ou un fichier, le mode Conversation permet d'échanger avec un LLM.
+Le LLM n'y reçoit que des étiquettes ; le texte original et la table de correspondance ne
+quittent jamais la machine.
+
+\medskip
+\noindent\textbf{Mots-clés :} reconnaissance d'entités nommées, CamemBERT, données
+personnelles, pseudonymisation, grands modèles de langue.

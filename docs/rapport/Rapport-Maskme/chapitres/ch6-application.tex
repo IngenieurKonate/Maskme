@@ -1,0 +1,386 @@
+% ============================================================
+% Chapitre 6 : L'application Maskme
+% Partie : Karamo
+% Sources : src/app/ (server.py, sessions.py, __main__.py, static/),
+% src/services/ (anonymisation, file_reader, chat), tests/test_app.py et tests des services,
+% docs/PRD.md (F5 à F8, NF1, NF2, NF4), .env.example, requirements.txt, historique Git
+% (commits 1fa1808, 9be6d49, 4e5c51a, df6d7f2), captures des essais du 20/12/2026
+% (les versions « recadre » sont les mêmes captures, marges retirées).
+% Budget : 6 pages.
+% ============================================================
+\chapter{L'application Maskme}
+\label{chap:application}
+
+\introChapitre
+
+L'application est la partie de Maskme que l'utilisateur voit : il y colle un texte ou y
+écrit à un LLM, et seule une version masquée quitte sa machine. Ce chapitre présente ses
+deux modes, ses choix techniques, son architecture et l'intégration du LLM, puis les tests
+automatisés et les essais menés dans chacun des deux modes.
+
+\section{Les deux modes}
+\label{sec:besoins-app}
+
+L'application répond aux exigences F5 à F8, sous les contraintes NF1 et NF2
+(tableau~\ref{tab:exigences}). Elle réunit deux modes dans une seule page, choisis par un
+sélecteur (tableau~\ref{tab:modes}).
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption[Les deux modes de l'application]{Les deux modes de l'application.}
+  \label{tab:modes}
+  \begin{tabularx}{\textwidth}{|l|Y|Y|}
+    \hline
+    \entete & \textbf{Document} & \textbf{Conversation} \\ \hline
+    Entrée & Texte collé, fichier \code{.txt} ou \code{.pdf} & Message tapé dans le champ de saisie \\ \hline
+    Ce qui sort & Rien : l'utilisateur copie ou télécharge la version masquée &
+      La version masquée du message, envoyée au LLM \\ \hline
+    Affichage & Deux colonnes, « Original » et « Version masquée » &
+      Le fil en clair ; la bascule « Ce que voit le LLM » montre la version masquée \\ \hline
+    Table de correspondance & Une par document & Une pour toute la conversation \\ \hline
+  \end{tabularx}
+\end{table}
+
+Rien n'a été programmé avant que les quinze écrans de l'interface, neuf pour le mode
+Document et six pour le mode Conversation, cas d'erreur compris, aient été dessinés et
+validés. Ces maquettes ont ajouté deux gestes au PRD : \textbf{laisser une donnée en
+clair} d'un clic, par exemple le nom d'une entreprise dont le LLM a besoin, et
+\textbf{masquer à la main} un mot oublié en le sélectionnant. Le second prolonge
+l'exigence NF4 : le modèle ne peut pas savoir ce qu'il a manqué, et seul l'utilisateur peut
+rattraper un oubli.
+
+\section{Choix techniques}
+\label{sec:choix-techniques}
+
+Le PRD prévoyait Streamlit~\cite{streamlit}, qui construit une page web à partir d'un
+script Python. Les écrans validés demandent pourtant des gestes fins : un clic sur un mot,
+la sélection d'un passage, une touche maintenue pour changer de vue. Avec Streamlit, la
+page se réexécute à chaque action, et un clic sur un mot demande un composant sur mesure ;
+React ou Svelte auraient tout permis, au prix de Node.js et d'une compilation pour deux
+écrans. Nous avons retenu FastAPI~\cite{fastapi}, qui expose des fonctions Python sous
+forme d'API web, et une page unique en HTML, CSS et JavaScript, sans bibliothèque
+(figure~\ref{fig:choix-techniques}). La détection et la table de correspondance restent
+ainsi dans le processus Python : le navigateur ne reçoit que ce qu'il doit afficher.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      carte/.style={draw, rounded corners=2pt, fill=white, inner sep=1.5mm, anchor=north}]
+    % une carte = icône, rôle, technologies, ce qui l'a fait retenir ; même hauteur pour toutes
+    \newcommand{\carte}[6][white]{%
+      \node[carte, fill=#1] (#2) at #3 {\parbox[t][39mm][t]{24mm}{\centering
+        \rule{0pt}{7mm}{\huge #4}\\[2.5mm]{\small\bfseries #5}\\[1.5mm]#6}};}
+    \carte{c0}{(0,0)}{\faIcon{html5}\,\faIcon{css3-alt}\,\faIcon{js}}{Interface}
+      {{\footnotesize HTML, CSS,\\JavaScript}\\[2mm]{\scriptsize\itshape clic sur un mot,\\sélection, touche\\maintenue}}
+    \carte{c1}{(30mm,0)}{\faIcon{python}}{Serveur local}
+      {{\footnotesize FastAPI,\\Uvicorn}\\[2mm]{\scriptsize\itshape services Python\\sur 127.0.0.1}}
+    \carte{c2}{(60mm,0)}{\faIcon{brain}}{Détection}
+      {{\footnotesize PyTorch,\\Transformers}\\[2mm]{\scriptsize\itshape CamemBERT\\fine-tuné et règles}}
+    \carte{c3}{(90mm,0)}{\faIcon{file-pdf}}{Fichiers}
+      {{\footnotesize pypdf\\\strut}\\[2mm]{\scriptsize\itshape texte des PDF,\\page par page}}
+    \carte[grisclair]{c4}{(130mm,0)}{\faIcon{cloud}}{LLM externe}
+      {{\footnotesize API Mistral,\\httpx}\\[2mm]{\scriptsize\itshape format d'OpenAI,\\se change dans .env}}
+    \begin{scope}[on background layer]
+      \node[draw, dashed, rounded corners=4pt, inner sep=2mm, fit=(c0)(c3),
+            label={[font=\scriptsize\itshape]below:machine de l'utilisateur, sur CPU}] (local) {};
+    \end{scope}
+    \draw[-{Stealth[length=2.2mm]}, thick] (local.east |- c4.center) --
+      node[above, font=\scriptsize]{masqué} (c4.west |- c4.center);
+    \node[anchor=north, font=\footnotesize, text width=150mm, align=center]
+      at ([yshift=-8mm]$(c0.south)!0.5!(c4.south)$)
+      {\faIcon{times}~Écartés : Streamlit (la page se réexécute à chaque action) ;
+       React ou Svelte (Node.js et une compilation pour deux écrans).};
+  \end{tikzpicture}
+  \caption[Choix techniques de l'application]{Choix techniques de l'application : une
+    technologie par rôle, et ce qui l'a fait retenir.}
+  \label{fig:choix-techniques}
+\end{figure}
+
+\section{Architecture}
+\label{sec:architecture}
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[
+      font=\small,
+      boite/.style={draw, rounded corners=2pt, align=center, minimum height=13mm,
+                    minimum width=27mm, inner sep=3pt, fill=white},
+      fleche/.style={-{Stealth[length=2.2mm]}, thick},
+      num/.style={circle, draw, fill=white, inner sep=0.8pt, font=\scriptsize\bfseries},
+      lib/.style={font=\scriptsize, align=center, fill=white, inner sep=1pt}]
+    \node[boite] (page) {{\Large\faIcon{laptop}}\\Page web};
+    \node[boite, right=24mm of page] (serveur) {{\Large\faIcon{server}}\\Serveur FastAPI};
+    \node[boite, below left=12mm and -4mm of serveur] (detect)
+      {{\Large\faIcon{brain}}\\Détecteur combiné};
+    \node[boite, below right=12mm and -4mm of serveur, very thick] (session)
+      {{\Large\faIcon{table}}\\Session : table\\de correspondance};
+    \node[boite, right=32mm of serveur, fill=grisclair] (llm) {{\Large\faIcon{cloud}}\\LLM externe};
+    % 1 et 7 : la page et le serveur
+    \draw[fleche] ([yshift=3mm]page.east) -- node[lib, above] {\tikz\node[num]{1}; texte en clair} ([yshift=3mm]serveur.west);
+    \draw[fleche] ([yshift=-3mm]serveur.west) -- node[lib, below] {\tikz\node[num]{7}; réponse en clair} ([yshift=-3mm]page.east);
+    % 2 : détection ; 3 : masquage et table
+    \draw[fleche] (serveur.south west) ++(3mm,0) -- node[lib, left=1mm] {\tikz\node[num]{2}; entités} ([xshift=3mm]detect.north);
+    \draw[fleche] ([xshift=-3mm]serveur.south east) -- node[lib, right=1mm] {\tikz\node[num]{3}; \tikz\node[num]{6};} ([xshift=-3mm]session.north);
+    % 4 et 5 : le LLM
+    \draw[fleche] ([yshift=3mm]serveur.east) -- node[lib, above] {\tikz\node[num]{4}; texte masqué} ([yshift=3mm]llm.west);
+    \draw[fleche] ([yshift=-3mm]llm.west) -- node[lib, below] {\tikz\node[num]{5}; étiquettes} ([yshift=-3mm]serveur.east);
+    \begin{scope}[on background layer]
+      \node[draw, dashed, rounded corners=4pt, inner sep=4mm,
+            fit=(page)(serveur)(detect)(session),
+            label={[font=\scriptsize\itshape]below:machine de l'utilisateur (\texttt{127.0.0.1})}] {};
+    \end{scope}
+  \end{tikzpicture}
+  \caption[Architecture de l'application]{Trajet d'un message en mode Conversation. Tout ce
+    qui est encadré reste sur la machine ; seul le texte masqué en sort (étape 4).}
+  \label{fig:architecture}
+\end{figure}
+
+La figure~\ref{fig:architecture} suit un message en mode Conversation. La page envoie le
+texte en clair au serveur local (1), qui le passe au détecteur combiné (2). Le serveur
+remplace chaque entité par une étiquette et range la correspondance dans la session (3),
+puis n'envoie au LLM que le texte masqué (4). La réponse revient avec des étiquettes (5) ;
+le serveur les remplace par les vraies valeurs grâce à la session (6) et renvoie la
+réponse en clair à la page (7). Le mode Document s'arrête à l'étape 3 : la page affiche la
+version masquée, que l'utilisateur copie ou télécharge.
+
+Le serveur se lance par \code{python -m src.app}. Il charge le détecteur une seule fois et
+n'écoute que l'adresse \code{127.0.0.1} : aucun autre appareil du réseau ne peut
+l'atteindre. Cela ne suffit pas contre le \emph{DNS rebinding}~\cite{jackson2007rebinding},
+où un site malveillant ouvert dans le même navigateur fait pointer son propre nom de
+domaine vers \code{127.0.0.1} pour lire les textes en clair. Le serveur n'accepte donc que
+les requêtes dont l'en-tête \code{Host} vaut \code{127.0.0.1} ou
+\code{localhost}~\cite{starlettetrustedhost}. Le document et la conversation vivent en
+mémoire : rien n'est écrit sur le disque, et fermer l'application efface tout. Un verrou
+garantit qu'une seule requête à la fois modifie cet état, et l'appel au LLM, qui peut
+durer plusieurs secondes, se fait hors du verrou.
+
+\section{Masquage et démasquage}
+\label{sec:services}
+
+Chaque donnée détectée reçoit une étiquette numérotée par catégorie : \etiq{NOM\_1},
+\etiq{NOM\_2}, \etiq{EMAIL\_1}. Le numéro informe le LLM : \etiq{NOM\_1} et \etiq{NOM\_2}
+sont deux personnes différentes. Une même valeur garde toujours la même étiquette, après
+normalisation des espaces et de la casse, et une étiquette attribuée ne change jamais. Un
+mot masqué à la main prend le numéro suivant et la catégorie \cat{NOM}, le cas le plus
+courant étant un prénom oublié ; il est masqué partout où il apparaît, sinon ses autres
+occurrences le trahiraient.
+
+Le démasquage cherche les étiquettes dans la réponse par une expression régulière et
+remplace chacune par sa valeur, en un seul passage : si l'utilisateur a écrit lui-même
+« [NOM\_2] », ce texte n'est pas remplacé une seconde fois. Une étiquette absente de la
+table reste telle quelle, et l'utilisateur voit l'erreur au lieu d'une valeur fausse. Les
+fichiers \code{.txt} sont lus en UTF-8, puis en latin-1 en cas d'échec ; les PDF, page par
+page avec pypdf~\cite{pypdf}. Un PDF scanné ne contient que des images, et l'application
+l'explique au lieu d'afficher une page vide.
+
+\section{Intégration du LLM}
+\label{sec:integration-llm}
+
+Le service de conversation envoie l'historique masqué selon le format
+\code{/chat/completions} d'OpenAI~\cite{openaichat}, que proposent aussi Mistral, Groq ou
+Gemini. Changer de fournisseur revient à changer trois lignes du fichier \code{.env}
+(\code{LLM\_API\_KEY}, \code{LLM\_MODEL}, \code{LLM\_BASE\_URL}) ; par défaut, le service
+vise Mistral~\cite{mistraldocs}. Le LLM doit recopier les étiquettes sans les modifier,
+sinon le démasquage ne les retrouve plus. Chaque requête commence donc par un message
+système :
+\begin{quote}\small
+  « Certaines informations personnelles de la conversation ont été remplacées par des
+  étiquettes de la forme [CATEGORIE\_N]. Quand tu en as besoin, recopie ces étiquettes
+  exactement, crochets compris. Ne cherche jamais à deviner ce qu'elles cachent.
+  N'invente jamais d'étiquette qui n'apparaît pas dans la conversation : pour une
+  information qui manque, écris « (à compléter) ». »
+\end{quote}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\textwidth]{captures/5c-avant-correction-iban}
+  \caption[Avant correction : une étiquette inventée par le LLM]{Avant correction, avec
+    \code{mistral-small} : le LLM invente « [IBAN\_1] », qui reste affiché tel quel.}
+  \label{fig:iban-invente}
+\end{figure}
+
+Cette consigne a été corrigée après un essai réel. Sa première version citait des
+exemples, dont \etiq{IBAN\_1}. Avec \code{mistral-small}, le LLM a repris cet exemple pour
+combler un trou et parlé de « mon compte [IBAN\_1] », alors que l'utilisateur n'avait
+donné aucun IBAN (figure~\ref{fig:iban-invente}). Le démasquage a laissé cette étiquette
+inconnue telle quelle, comme prévu, et les astérisques du Markdown s'affichaient tels
+quels. Nous avons retiré les exemples de la consigne, demandé
+« (à compléter) » pour toute information manquante et choisi
+\code{mistral-medium-latest}~\cite{mistralmodels}, qui suit mieux la consigne. Les réponses
+arrivent en Markdown : la page rend désormais le gras, les titres et les puces, et n'insère jamais la
+réponse comme du HTML, si bien qu'une balise \code{<script>} écrite par le LLM resterait du
+texte.
+
+\section{Tests automatisés}
+\label{subsec:tests-app}
+
+Le dépôt compte 136 tests, tous verts. Le tableau~\ref{tab:tests-app} détaille les 79 qui
+portent sur la baseline, les règles, la fusion, les services et le serveur. Les tests du
+serveur remplacent le modèle par le détecteur à règles, qui se charge instantanément, et
+le LLM par une imitation qui enregistre tout ce qu'elle reçoit : ils tournent en quelques
+secondes, sans réseau ni clé d'API.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption[Tests automatisés]{Tests automatisés de la baseline, des règles et de
+    l'application.}
+  \label{tab:tests-app}
+  \begin{tabularx}{\textwidth}{|l|c|Y|}
+    \hline
+    \entete \textbf{Fichier} & \textbf{Tests} & \textbf{Exemples de ce qui est vérifié} \\ \hline
+    \code{test\_baseline\_model.py} & 5 & L'encodeur gelé ne bouge pas d'un bit \\ \hline
+    \code{test\_rules\_detector.py} & 35 & Sommes de contrôle, mots-clés, faux positifs écartés \\ \hline
+    \code{test\_combined\_detector.py} & 3 & La règle l'emporte en cas de chevauchement \\ \hline
+    \code{test\_anonymisation\_service.py} & 8 & Même valeur, même étiquette ; étiquette inconnue laissée telle quelle \\ \hline
+    \code{test\_file\_reader\_service.py} & 7 & UTF-8 avec ou sans marque d'ordre, latin-1, PDF sans texte \\ \hline
+    \code{test\_chat\_service.py} & 6 & Réponse en morceaux, service injoignable, clé absente \\ \hline
+    \code{test\_app.py} & 15 & L'IBAN, l'e-mail et le mot de passe n'atteignent jamais le LLM ; hôte inconnu refusé \\ \hline
+    \textbf{Total} & \textbf{79} & \\ \hline
+  \end{tabularx}
+\end{table}
+
+\section{Scénarios de test en mode Document}
+\label{subsec:essais-reels}
+
+Le 20/12/2026, nous avons soumis à l'application, avec le vrai modèle, quatre documents
+écrits pour l'occasion, aux noms et numéros fictifs mais réalistes
+(tableau~\ref{tab:scenarios-document}).
+
+\begin{table}[H]
+  \centering
+  \footnotesize
+  \caption[Scénarios de test en mode Document]{Scénarios de test en mode Document (essais
+    du 20/12/2026).}
+  \label{tab:scenarios-document}
+  \begin{tabularx}{\textwidth}{|c|>{\raggedright\arraybackslash}p{30mm}|Y|>{\raggedright\arraybackslash}p{37mm}|}
+    \hline
+    \entete \textbf{Essai} & \textbf{Document et contexte} & \textbf{Données masquées}
+      & \textbf{Restées en clair} \\ \hline
+    1 & Texte collé : message technique entre collègues &
+      2 \cat{NOM}, \cat{TELEPHONE}, \cat{EMAIL}, \cat{IP}, \cat{CLE\_API}, \cat{PIN},
+      \cat{CRYPTO} (8 étiquettes) & Heure et salle de réunion (attendu) \\ \hline
+    2 & Fiche d'inscription d'une école (\code{.pdf}) &
+      3 \cat{NOM}, \cat{DATE\_NAISSANCE}, \cat{PASSEPORT}, \cat{ADRESSE}, 2 \cat{TELEPHONE},
+      \cat{EMAIL}, \cat{MOT\_DE\_PASSE} (10 étiquettes) &
+      Identifiant « sdiabate », dérivé du nom ; numéro de commande et dates (attendu) \\ \hline
+    3 & Courrier de contestation d'un prélèvement (\code{.txt}) &
+      2 \cat{NOM}, \cat{DATE\_NAISSANCE}, \cat{IBAN}, \cat{CARTE\_BANCAIRE}, \cat{TELEPHONE},
+      \cat{EMAIL}, \cat{ADRESSE}, \cat{MOT\_DE\_PASSE} (9 étiquettes) &
+      Lieu de naissance « Korhogo » ; référence du dossier (attendu) \\ \hline
+    4 & CV d'une analyste de données (\code{.pdf}) &
+      2 \cat{NOM}, \cat{DATE\_NAISSANCE}, \cat{ADRESSE}, \cat{TELEPHONE}, \cat{EMAIL}
+      et deux données plus bas dans le CV (8 étiquettes) &
+      Employeurs et écoles, hors des 13 catégories \\ \hline
+  \end{tabularx}
+\end{table}
+
+Le premier essai mêle des données des deux familles (figure~\ref{fig:doc-colle}) : les
+deux noms et le téléphone viennent du modèle ; l'IP, la clé d'API, le PIN, l'adresse
+Ethereum et l'e-mail, des règles. Le second montre un vrai formulaire en PDF, lu page par
+page (figure~\ref{fig:doc-pdf}) : la personne à prévenir reçoit \etiq{NOM\_3} et son
+téléphone \etiq{TELEPHONE\_2}, ce qui garde distinctes les deux personnes de la fiche.
+
+Le troisième essai est un courrier de contestation en texte brut, qui accumule les données
+sensibles d'une cliente : IBAN, numéro de carte, téléphone ivoirien, adresse à Abidjan et
+mot de passe de l'espace client. Les neuf données sont masquées. Le numéro
+« +225 07 48 26 19 53 » est bien classé \cat{TELEPHONE} : contrairement à celui du test
+manuel (section~\ref{sec:apport-regles}), il ne passe pas la clé de Luhn. Le quatrième
+essai, un CV en PDF, montre l'autre versant du masquage : l'identité, les coordonnées et le
+nom de la tutrice disparaissent, mais les employeurs, les écoles et les compétences restent
+lisibles. Le LLM peut donc aider à améliorer le CV sans savoir à qui il appartient.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{captures/1-texte-colle-koffi-mensah}
+  \caption[Essai 1 : un texte collé et sa version masquée]{Essai 1 : un texte collé
+    (à gauche, données repérées en ambre) et sa version masquée (à droite).}
+  \label{fig:doc-colle}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{captures/2-dossier-inscription-pdf}
+  \caption[Essai 2 : une fiche d'inscription en PDF]{Essai 2 : une fiche
+    d'inscription en PDF. L'identifiant « sdiabate » reste en clair.}
+  \label{fig:doc-pdf}
+\end{figure}
+
+\section{Scénarios de test en mode Conversation}
+\label{sec:ce-qui-part}
+
+Nous avons ensuite mené trois conversations avec \code{mistral-medium-latest}, chacune
+avec un objectif précis.
+
+\paragraph{Conversation 1 : contester un prélèvement.}
+Mariam Ouattara demande au LLM un message pour son conseiller bancaire, Didier Kouamé. La
+figure~\ref{fig:vue-llm} montre le même échange vu des deux côtés. L'utilisateur lit la
+conversation en clair, valeurs protégées soulignées ; le LLM n'a reçu que \etiq{NOM\_1} et
+\etiq{NOM\_2}, qu'il a repris dans sa réponse et que la page a remplacés par les vrais noms.
+Au message suivant, Mariam ajoute son IBAN et son téléphone : le LLM reçoit \etiq{IBAN\_1}
+et \etiq{TELEPHONE\_1}, et elle garde \etiq{NOM\_1}, car la session dure toute la
+conversation (F6).
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.44\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{captures/6b-s1-message1-utilisateur-recadre}
+    \caption{Vue de l'utilisateur.}
+    \label{fig:vue-llm-a}
+  \end{subfigure}\hspace{4mm}
+  \begin{subfigure}[t]{0.44\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{captures/7b-s1-message1-llm-recadre}
+    \caption{Ce que voit le LLM.}
+    \label{fig:vue-llm-b}
+  \end{subfigure}
+  \caption[Conversation 1 : un message vu des deux côtés]{Conversation 1 : le premier message et sa
+    réponse, vus par l'utilisateur et par le LLM.}
+  \label{fig:vue-llm}
+\end{figure}
+
+\paragraph{Conversation 2 : déboguer un serveur.}
+Un développeur écrit que son serveur refuse une clé d'API Stripe depuis le matin, donne
+au passage son mot de passe administrateur et demande des vérifications classées de la plus
+probable à la moins probable. Le LLM ne voit que \etiq{IP\_1}, \etiq{CLE\_API\_1} et
+\etiq{MOT\_DE\_PASSE\_1}, et sa réponse reste utile : il demande par exemple si la clé
+est restreinte à certaines adresses et si \etiq{IP\_1} en fait partie. Les étiquettes
+suffisent pour raisonner sur les liens entre les données ; seules leurs valeurs restent
+cachées.
+
+\paragraph{Conversation 3 : les treize catégories dans un message.}
+Le dernier message réunit les treize catégories (figure~\ref{fig:test-final}). Un quart
+de seconde après la dernière frappe, la page affiche en ambre quinze données à masquer ; à
+l'envoi, le serveur refait la détection, car la page ne décide jamais seule de ce qui est
+masqué. Le LLM reçoit quinze étiquettes : deux noms, deux e-mails et une donnée de chacune
+des onze autres catégories. Les pièges restent en clair, à juste titre : un numéro de
+commande, « 4400 1234 5678 9010 », qui a la forme d'une carte mais échoue à la clé de
+Luhn, et la date d'expiration du passeport, qui n'est pas une date de naissance.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[t]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,valign=t]{captures/11-conversation-test-final-saisie-avant-envoi}
+    \caption{Avant l'envoi : les données repérées s'affichent en ambre.}
+    \label{fig:test-final-a}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth,valign=t]{captures/12b-test-final-llm-recadre}
+    \caption{Ce que voit le LLM : quinze étiquettes, treize catégories.}
+    \label{fig:test-final-b}
+  \end{subfigure}
+  \caption[Conversation 3 : les treize catégories dans un message]{Conversation 3 : un message qui
+    réunit les treize catégories.}
+  \label{fig:test-final}
+\end{figure}
+
+\conclusionChapitre
+
+Dans tous les scénarios, le LLM n'a reçu que des étiquettes, et aucune donnée des treize
+catégories n'a été oubliée. Seuls l'identifiant « sdiabate » et le lieu de naissance
+« Korhogo », des quasi-identifiants (section~\ref{sec:pseudonymisation}), sont restés en
+clair faute de catégorie ; le masquage à la main permet de les rattraper.

@@ -223,8 +223,8 @@ __marimo__/
 .streamlit/secrets.toml
 bachirou.md
 
-# Sources LaTeX du rapport (copie de travail, le PDF final est versionné)
-docs/rapport/Rapport-Maskme/
+# Fichiers temporaires de compilation du rapport LaTeX
+docs/rapport/Rapport-Maskme/build/
 
 # Suivi de travail personnel
 suivi/

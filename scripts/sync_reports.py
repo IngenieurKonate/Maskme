@@ -15,7 +15,7 @@ from pathlib import Path
 RACINE_DEPOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RACINE_DEPOT))
 
-from src.config import get_reports_dir  # noqa: E402
+from src.config import get_reports_dir
 
 SOUS_DOSSIERS = ["baseline_model", "comparaison", "figures", "main_model"]
 EXTENSIONS = {".json", ".png", ".csv"}

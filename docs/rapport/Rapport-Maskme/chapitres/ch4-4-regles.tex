@@ -1,0 +1,109 @@
+% ============================================================
+% 4.4 Les règles et le détecteur combiné
+% Partie : Karamo
+% Sources : src/models/rules_detector.py, src/models/combined_detector.py,
+% tests/test_rules_detector.py, tests/test_combined_detector.py,
+% docs/collaboration.md (note du 17/12/2026), docs/PRD.md (sections 4 et 7.1)
+% Exemples réels rejoués le 21/12/2026 avec le modèle principal (models/main_model/final).
+% Budget : 2 pages.
+% ============================================================
+\section{Les règles et le détecteur combiné}
+\label{sec:regles}
+
+Sept catégories ont une forme fixe, souvent protégée par une somme de contrôle : un numéro
+de carte ou un IBAN se vérifie par un calcul. Le modèle ne pourrait d'ailleurs pas les
+apprendre, car la plupart des numéros de carte des données d'entraînement sont faux
+(chapitre~\ref{chap:donnees}). Le détecteur à règles couvre donc \cat{IBAN},
+\cat{CARTE\_BANCAIRE}, \cat{IP}, \cat{CLE\_API}, \cat{CRYPTO}, \cat{PIN} et
+\cat{PASSEPORT}. Deux catégories du modèle s'y ajoutent, après le constat de ses scores
+faibles sur le test manuel : \cat{MOT\_DE\_PASSE} (F1 de 0,429)
+et \cat{EMAIL} (F1 de 0,762).
+
+\subsection{Détection par règles}
+\label{subsec:chercher-verifier}
+
+Chaque règle propose des candidats par une expression régulière, puis les vérifie quand le
+format le permet : une suite de seize chiffres peut être un numéro de commande, mais seul un
+vrai numéro de carte passe la clé de Luhn (tableau~\ref{tab:regles}).
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption[Les 9 catégories du détecteur à règles]{Les 9 catégories du détecteur à règles
+    (\code{src/models/rules\_detector.py}).}
+  \label{tab:regles}
+  \begin{tabularx}{\textwidth}{|l|Y|}
+    \hline
+    \entete \textbf{Catégorie} & \textbf{Recherche et vérification} \\ \hline
+    \cat{IBAN} & Deux lettres, deux chiffres, 11 à 30 caractères ; contrôle modulo 97
+      (ISO 13616~\cite{iso13616}). \\ \hline
+    \cat{CARTE\_BANCAIRE} & 13 à 19 chiffres, premier chiffre de 2 à 6, jamais collés à une
+      lettre ou à un tiret ; clé de Luhn~\cite{luhn1960}. \\ \hline
+    \cat{CRYPTO} & Bitcoin et Litecoin : base 58 contrôlée par double SHA-256, ou bech32
+      (BIP 173 et 350~\cite{bip173,bip350}). Ethereum : « 0x » et 40 caractères
+      hexadécimaux. \\ \hline
+    \cat{EMAIL} & Partie locale, « @ », domaine et extension d'au moins deux lettres. \\ \hline
+    \cat{CLE\_API} & Préfixe connu (AWS, Google, Stripe, OpenAI, Slack, GitHub, GitLab, JWT) ;
+      ou mot-clé (\code{api\_key}, \code{token}, « clé API »\dots) suivi d'au moins 16
+      caractères ; ou chaîne aléatoire. \\ \hline
+    \cat{IP} & IPv4 : quatre nombres de 0 à 255. IPv6 : validée par le module
+      \code{ipaddress} de Python~\cite{pythonipaddress}. \\ \hline
+    \cat{PASSEPORT} & 6 à 9 majuscules ou chiffres, dont un chiffre, au plus 40 caractères
+      après « passeport ». \\ \hline
+    \cat{PIN} & 4 à 6 chiffres, au plus 40 caractères après « PIN », « code PIN »,
+      « code confidentiel » ou « code secret ». \\ \hline
+    \cat{MOT\_DE\_PASSE} & Après « mot de passe », « mdp », « password », « passwd » ou
+      « pwd » : le premier des huit mots suivants qui compte 6 à 64 caractères, dont un
+      chiffre ou un symbole, et qui n'est pas une date. \\ \hline
+  \end{tabularx}
+\end{table}
+
+La clé de Luhn double un chiffre sur deux en partant de la droite, retranche 9 à tout
+double supérieur à 9 et exige une somme multiple de 10. Le contrôle de l'IBAN déplace les
+quatre premiers caractères à la fin, remplace chaque lettre par un nombre (A = 10, \dots,
+Z = 35) et exige un reste de 1 dans la division par 97. Un nombre de quatre chiffres peut
+être une année ou un code postal : le PIN et le passeport ne sont donc cherchés qu'après
+leur mot-clé. Une clé d'API sans préfixe connu est repérée à son désordre, mesuré par
+l'entropie de Shannon~\cite{shannon1948} sur la fréquence $p_i$ de chaque caractère :
+\[
+  H = -\sum_{i} p_i \log_2 p_i \quad \text{(bits par caractère)}.
+\]
+Une chaîne est retenue si elle compte au moins 32 caractères, mêle minuscules, majuscules et
+chiffres, et atteint 4,2 bits par caractère ; un mot ou une empreinte hexadécimale reste en
+dessous. Quand deux règles visent le même passage, comme les chiffres d'un IBAN qui passent
+la clé de Luhn, le détecteur garde la plus sûre, dans l'ordre \cat{IBAN},
+\cat{CARTE\_BANCAIRE}, \cat{CRYPTO}, \cat{EMAIL}, \cat{CLE\_API}, \cat{IP},
+\cat{PASSEPORT}, \cat{PIN}, \cat{MOT\_DE\_PASSE}, puis la chaîne aléatoire.
+
+Les essais ont corrigé deux règles. Dans « Le code PIN de la carte de l'entreprise est
+4827 », le nombre finit 37 caractères après « PIN », et une première portée de 30 le
+manquait. Dans une adresse Ethereum \code{0x5290\dots}, 17 chiffres passaient la clé de
+Luhn, et la règle des cartes en masquait une partie : une carte ne peut plus être collée à
+une lettre. Les deux phrases sont devenues des tests.
+
+\subsection{Fusion avec le modèle}
+\label{subsec:fusion}
+
+Le modèle et les règles analysent tous deux le texte original, si bien que leurs positions
+se rapportent au même texte. Le détecteur combiné réunit leurs réponses
+(extrait~\ref{lst:combine}) ; en cas de chevauchement, la règle l'emporte, car elle a
+vérifié une forme ou une somme de contrôle, là où le modèle donne une probabilité.
+
+\begin{lstlisting}[caption={[Fusion du modèle et des règles]Fusion du modèle et des règles (\code{src/models/combined\_detector.py}).},label={lst:combine}]
+def detect(self, text: str) -> list[Entity]:
+    regles = self.rules.detect(text)
+    modele = [e for e in self.model.detect(text)
+              if not any(e.start < r.end and r.start < e.end for r in regles)]
+    return sorted(regles + modele, key=lambda e: e.start)
+\end{lstlisting}
+
+L'entité du modèle est écartée en entier, et pas seulement sa partie en conflit : un
+morceau d'entité produirait deux étiquettes pour une seule donnée. Sur le message de la
+figure~\ref{fig:doc-colle}, le modèle coupe l'adresse \code{koffi.mensah@startup-abidjan.ci}
+en deux morceaux (scores 0,72 et 0,53) ; la règle la trouve entière, et c'est elle qui est
+gardée. La fusion corrige aussi des catégories : dans « le mot de passe est Riz@2024x »,
+le modèle masque bien la valeur, mais comme \cat{EMAIL} à cause du « @ » ; la règle la
+classe en \cat{MOT\_DE\_PASSE}. Enfin, \code{CombinedDetector} offre la même méthode
+\code{detect} que les autres détecteurs : l'application l'utilise sans savoir qu'il en
+réunit deux. Le détecteur à règles est couvert par 35 tests et la fusion par 3, écrits à
+part du test manuel, qui sert à l'évaluation (section~\ref{sec:apport-regles}).
