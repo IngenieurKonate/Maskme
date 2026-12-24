@@ -1,0 +1,245 @@
+{
+  "model": "main_model + règles",
+  "test (6 catégories)": {
+    "global": {
+      "precision": 0.9493,
+      "recall": 0.9793,
+      "f1": 0.9641,
+      "masking_recall": 0.9902,
+      "support": 5999
+    },
+    "per_category": {
+      "NOM": {
+        "precision": 0.9649,
+        "recall": 0.9826,
+        "f1": 0.9737,
+        "masking_recall": 0.9853,
+        "support": 3049
+      },
+      "EMAIL": {
+        "precision": 0.8744,
+        "recall": 0.9948,
+        "f1": 0.9307,
+        "masking_recall": 0.9984,
+        "support": 574
+      },
+      "TELEPHONE": {
+        "precision": 0.9783,
+        "recall": 0.9854,
+        "f1": 0.9818,
+        "masking_recall": 0.9909,
+        "support": 411
+      },
+      "ADRESSE": {
+        "precision": 0.9408,
+        "recall": 0.9652,
+        "f1": 0.9529,
+        "masking_recall": 0.9919,
+        "support": 1466
+      },
+      "DATE_NAISSANCE": {
+        "precision": 0.9286,
+        "recall": 0.959,
+        "f1": 0.9435,
+        "masking_recall": 0.9691,
+        "support": 122
+      },
+      "MOT_DE_PASSE": {
+        "precision": 0.9587,
+        "recall": 0.9841,
+        "f1": 0.9712,
+        "masking_recall": 0.9921,
+        "support": 377
+      }
+    },
+    "per_source": {
+      "ai4privacy": {
+        "precision": 0.986,
+        "recall": 0.9904,
+        "f1": 0.9882,
+        "masking_recall": 0.997,
+        "support": 5108
+      },
+      "gretel": {
+        "precision": 0.7713,
+        "recall": 0.9158,
+        "f1": 0.8374,
+        "masking_recall": 0.9674,
+        "support": 891
+      }
+    }
+  },
+  "test manuel (6 catégories)": {
+    "global": {
+      "precision": 0.92,
+      "recall": 0.9684,
+      "f1": 0.9436,
+      "masking_recall": 0.9845,
+      "support": 95
+    },
+    "per_category": {
+      "NOM": {
+        "precision": 0.9574,
+        "recall": 1.0,
+        "f1": 0.9783,
+        "masking_recall": 1.0,
+        "support": 45
+      },
+      "EMAIL": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "masking_recall": 1.0,
+        "support": 10
+      },
+      "TELEPHONE": {
+        "precision": 1.0,
+        "recall": 0.9,
+        "f1": 0.9474,
+        "masking_recall": 0.9915,
+        "support": 10
+      },
+      "ADRESSE": {
+        "precision": 0.5714,
+        "recall": 0.8,
+        "f1": 0.6667,
+        "masking_recall": 0.9383,
+        "support": 10
+      },
+      "DATE_NAISSANCE": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "masking_recall": 1.0,
+        "support": 10
+      },
+      "MOT_DE_PASSE": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "masking_recall": 1.0,
+        "support": 10
+      }
+    },
+    "per_source": {
+      "manuel": {
+        "precision": 0.92,
+        "recall": 0.9684,
+        "f1": 0.9436,
+        "masking_recall": 0.9845,
+        "support": 95
+      }
+    }
+  },
+  "test manuel (13 catégories)": {
+    "global": {
+      "precision": 0.9477,
+      "recall": 0.9819,
+      "f1": 0.9645,
+      "masking_recall": 0.9929,
+      "support": 166
+    },
+    "per_category": {
+      "NOM": {
+        "precision": 0.9574,
+        "recall": 1.0,
+        "f1": 0.9783,
+        "masking_recall": 1.0,
+        "support": 45
+      },
+      "EMAIL": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "masking_recall": 1.0,
+        "support": 10
+      },
+      "TELEPHONE": {
+        "precision": 1.0,
+        "recall": 0.9,
+        "f1": 0.9474,
+        "masking_recall": 0.9915,
+        "support": 10
+      },
+      "ADRESSE": {
+        "precision": 0.5714,
+        "recall": 0.8,
+        "f1": 0.6667,
+        "masking_recall": 0.9383,
+        "support": 10
+      },
+      "DATE_NAISSANCE": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "masking_recall": 1.0,
+        "support": 10
+      },
+      "MOT_DE_PASSE": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "masking_recall": 1.0,
+        "support": 10
+      },
+      "IBAN": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "masking_recall": 1.0,
+        "support": 11
+      },
+      "CARTE_BANCAIRE": {
+        "precision": 0.9091,
+        "recall": 1.0,
+        "f1": 0.9524,
+        "masking_recall": 1.0,
+        "support": 10
+      },
+      "IP": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "masking_recall": 1.0,
+        "support": 10
+      },
+      "CLE_API": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "masking_recall": 1.0,
+        "support": 10
+      },
+      "CRYPTO": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "masking_recall": 1.0,
+        "support": 10
+      },
+      "PIN": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "masking_recall": 1.0,
+        "support": 10
+      },
+      "PASSEPORT": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "masking_recall": 1.0,
+        "support": 10
+      }
+    },
+    "per_source": {
+      "manuel": {
+        "precision": 0.9477,
+        "recall": 0.9819,
+        "f1": 0.9645,
+        "masking_recall": 0.9929,
+        "support": 166
+      }
+    }
+  }
+}
