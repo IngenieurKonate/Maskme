@@ -1,0 +1,105 @@
+{
+  "split": "test_regles",
+  "Modèle seul": {
+    "global": {
+      "precision": 0.7778,
+      "recall": 0.2593,
+      "f1": 0.3889,
+      "masking_recall": 0.3435,
+      "support": 27
+    },
+    "per_category": {
+      "MOT_DE_PASSE": {
+        "precision": 1.0,
+        "recall": 0.0714,
+        "f1": 0.1333,
+        "masking_recall": 0.1972,
+        "support": 14
+      },
+      "EMAIL": {
+        "precision": 0.75,
+        "recall": 0.4615,
+        "f1": 0.5714,
+        "masking_recall": 0.4088,
+        "support": 13
+      }
+    },
+    "per_source": {
+      "manuel": {
+        "precision": 0.7778,
+        "recall": 0.2593,
+        "f1": 0.3889,
+        "masking_recall": 0.3435,
+        "support": 27
+      }
+    }
+  },
+  "Règles seules": {
+    "global": {
+      "precision": 1.0,
+      "recall": 0.963,
+      "f1": 0.9811,
+      "masking_recall": 0.9783,
+      "support": 27
+    },
+    "per_category": {
+      "MOT_DE_PASSE": {
+        "precision": 1.0,
+        "recall": 0.9286,
+        "f1": 0.963,
+        "masking_recall": 0.9296,
+        "support": 14
+      },
+      "EMAIL": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "masking_recall": 1.0,
+        "support": 13
+      }
+    },
+    "per_source": {
+      "manuel": {
+        "precision": 1.0,
+        "recall": 0.963,
+        "f1": 0.9811,
+        "masking_recall": 0.9783,
+        "support": 27
+      }
+    }
+  },
+  "Modèle + règles": {
+    "global": {
+      "precision": 1.0,
+      "recall": 0.963,
+      "f1": 0.9811,
+      "masking_recall": 0.9783,
+      "support": 27
+    },
+    "per_category": {
+      "MOT_DE_PASSE": {
+        "precision": 1.0,
+        "recall": 0.9286,
+        "f1": 0.963,
+        "masking_recall": 0.9296,
+        "support": 14
+      },
+      "EMAIL": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "masking_recall": 1.0,
+        "support": 13
+      }
+    },
+    "per_source": {
+      "manuel": {
+        "precision": 1.0,
+        "recall": 0.963,
+        "f1": 0.9811,
+        "masking_recall": 0.9783,
+        "support": 27
+      }
+    }
+  }
+}
