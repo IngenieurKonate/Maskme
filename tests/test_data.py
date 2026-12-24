@@ -205,3 +205,16 @@ def test_alignement_texte_long_en_passages(tokenizer):
     assert len(passages) > 1
     assert all(len(p["input_ids"]) <= 128 for p in passages)
     assert all(len(p["labels"]) == len(p["input_ids"]) for p in passages)
+
+
+def test_exemples_des_regles():
+    from scripts.data.rules_test import CATEGORIES_EVALUEES, build_rules_test
+
+    exemples = build_rules_test()
+    for e in exemples:
+        check_manual_example(e)
+    compte = Counter(ent["label"] for e in exemples for ent in e["entities"])
+    assert set(compte) == set(CATEGORIES_EVALUEES)
+    assert min(compte.values()) >= 10
+    assert sum(not e["entities"] for e in exemples) >= 3  # pièges sans annotation
+    assert len({e["id"] for e in exemples}) == len(exemples)
