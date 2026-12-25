@@ -315,10 +315,7 @@ Le code est séparé en deux mondes qui ne se mélangent pas : `scripts/` produi
 
 <div align="center">
 
-| | Rôle |
-|:---|:---|
-| **Sylla Karamo** | Modèle baseline, détecteurs à règles et combiné, application (services et interface web) |
-| **Konate Bachirou** | Préparation des données, modèle principal, détecteur CamemBERT, code d'évaluation |
+**Sylla Karamo** · **Konate Bachirou**
 
 Projet de fin de module NLP · BDIA 3 · Licence [MIT](LICENSE)
 
