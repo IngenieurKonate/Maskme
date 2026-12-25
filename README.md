@@ -259,7 +259,7 @@ Maskme/
 ├── docs/
 │   ├── PRD.md            # besoin, périmètre, exigences, contrat d'interfaces
 │   ├── collaboration.*   # répartition des tâches et méthode de travail (md, tex, pdf)
-│   ├── rapport/          # rapport final du projet (PDF)
+│   ├── rapport/          # rapport final (PDF et sources LaTeX) et présentation de soutenance (PDF)
 │   ├── assets/           # logos et miniature de la vidéo
 │   └── Proposition_projet_NLP_Filtre_local.pdf
 ├── notebooks/            # 00 exploration → 01 préparation → 02 baseline → 03 modèle principal → 04 comparaison
@@ -308,6 +308,7 @@ Le code est séparé en deux mondes qui ne se mélangent pas : `scripts/` produi
 - [**PRD**](docs/PRD.md) : besoin, périmètre, exigences, critères de réussite, contrat d'interfaces.
 - [**Collaboration**](docs/collaboration.md) ([PDF](docs/collaboration.pdf)) : répartition des tâches, planning, méthode de travail.
 - [**Rapport final**](docs/rapport/Rapport-Maskme.pdf) : le projet complet, de l'exploration des données à l'application.
+- [**Présentation**](docs/rapport/Presentation-Maskme.pdf) : les slides de la soutenance.
 - [**Proposition initiale**](docs/Proposition_projet_NLP_Filtre_local.pdf).
 
 ## Équipe

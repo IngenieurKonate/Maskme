@@ -12,10 +12,10 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path.cwd()))
-from scripts.data.loader import read_jsonl  # noqa: E402
-from src.config import get_data_dir, get_models_dir  # noqa: E402
-from src.models.camembert_detector import CamembertDetector  # noqa: E402
-from src.models.labels import CATEGORIES  # noqa: E402
+from scripts.data.loader import read_jsonl
+from src.config import get_data_dir, get_models_dir
+from src.models.camembert_detector import CamembertDetector
+from src.models.labels import CATEGORIES
 
 
 def classer(detector, exemples):
