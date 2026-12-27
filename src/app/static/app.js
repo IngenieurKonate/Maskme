@@ -5,8 +5,14 @@ const $ = (id) => document.getElementById(id);
 const app = $("app");
 let mode = "document";
 
+// appels qui ne dépendent pas de ce qui est affiché : si la session a expiré,
+// on peut les refaire tels quels dans une session neuve
+const REJOUABLES = new Set([
+  "POST /api/document", "POST /api/document/file", "DELETE /api/document",
+  "GET /api/conversation", "POST /api/conversation/new", "POST /api/conversation/preview",
+]);
 
-async function api(method, path, body) {
+async function api(method, path, body, dejaRejoue = false) {
   const options = { method, headers: {} };
   if (body instanceof FormData) {
     options.body = body;
@@ -16,6 +22,13 @@ async function api(method, path, body) {
   }
   const reponse = await fetch(path, options);
   const donnees = await reponse.json().catch(() => ({}));
+  if (reponse.status === 410) { // session expirée ; le serveur a retiré l'ancien cookie
+    const premierMessage = path === "/api/conversation/messages" && !conversation.messages.length;
+    signalerExpiration();
+    if (!dejaRejoue && (REJOUABLES.has(`${method} ${path}`) || premierMessage)) {
+      return api(method, path, body, true);
+    }
+  }
   if (!reponse.ok) {
     const erreur = new Error(path);
     erreur.status = reponse.status;
@@ -23,6 +36,20 @@ async function api(method, path, body) {
     throw erreur;
   }
   return donnees;
+}
+
+// document et conversation partagent la session : les deux modes sont prévenus,
+// mais seulement s'ils affichaient quelque chose
+function signalerExpiration() {
+  if (doc) {
+    montrerVide("Votre session a expiré",
+      "Le document a été effacé. Collez un texte, ou déposez un fichier, pour recommencer.");
+  }
+  if (conversation.messages.length) {
+    expiree = true;
+    majEnvoi();
+    dessinerFil();
+  }
 }
 
 function messageDe(erreur) {
@@ -392,6 +419,7 @@ let enClair = new Set(); // valeurs (normalisées) que l'utilisateur laisse en c
 let conversation = { messages: [], waiting: false };
 let occupe = false;
 let echec = null;
+let expiree = false; // la conversation affichée n'existe plus côté serveur
 let vueLlm = false;
 let altTenu = false;
 
@@ -444,7 +472,7 @@ function ajusterHauteur() {
 }
 
 function majEnvoi() {
-  $("envoyer").disabled = !champ.value.trim() || occupe || conversation.waiting;
+  $("envoyer").disabled = !champ.value.trim() || occupe || expiree || conversation.waiting;
 }
 
 let minuteurReperage;
@@ -495,7 +523,7 @@ $("envoyer").addEventListener("click", envoyer);
 
 async function envoyer() {
   const texte = champ.value;
-  if (!texte.trim() || occupe || conversation.waiting) return;
+  if (!texte.trim() || occupe || expiree || conversation.waiting) return;
   const gardees = brouillon.entities.filter((e) => enClair.has(norm(e.text))).map((e) => e.text);
   occupe = true;
   majEnvoi();
@@ -562,6 +590,17 @@ function markdown(segments, noeudEtiquette) {
   });
 }
 
+function blocErreur(texte, libelle, action) {
+  const bloc = el("div", "erreur");
+  bloc.append(el("p", "", texte));
+  if (libelle) {
+    const bouton = el("button", "bouton", libelle);
+    bouton.addEventListener("click", action);
+    bloc.append(bouton);
+  }
+  return bloc;
+}
+
 function dessinerFil() {
   const vue = vueLlm || altTenu;
   fil.classList.toggle("vue-llm", vue);
@@ -594,19 +633,15 @@ function dessinerFil() {
       elements.push(p);
     }
   });
-  if (occupe && conversation.waiting) {
+  if (expiree) {
+    elements.push(blocErreur("Votre session a expiré, cette conversation est terminée.",
+      "Recommencer", nouvelleConversation));
+  } else if (occupe && conversation.waiting) {
     const attente = el("p", "attente", "•••");
     attente.setAttribute("aria-label", "Réponse en cours");
     elements.push(attente);
   } else if (echec) {
-    const bloc = el("div", "erreur");
-    bloc.append(el("p", "", echec));
-    if (conversation.waiting) {
-      const reessayer = el("button", "bouton", "Réessayer");
-      reessayer.addEventListener("click", demanderReponse);
-      bloc.append(reessayer);
-    }
-    elements.push(bloc);
+    elements.push(blocErreur(echec, conversation.waiting && "Réessayer", demanderReponse));
   }
   $("fil-messages").replaceChildren(...elements);
   fil.scrollTop = fil.scrollHeight;
@@ -643,12 +678,15 @@ window.addEventListener("blur", () => {
   }
 });
 
-$("nouvelle").addEventListener("click", async () => {
+async function nouvelleConversation() {
   conversation = await api("POST", "/api/conversation/new"); // numérotation remise à zéro
   echec = null;
+  expiree = false;
+  majEnvoi();
   dessinerFil();
   champ.focus();
-});
+}
+$("nouvelle").addEventListener("click", nouvelleConversation);
 
 // page rechargée : on reprend la conversation en cours
 api("GET", "/api/conversation").then((c) => {
