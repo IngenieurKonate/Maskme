@@ -132,3 +132,19 @@ def test_lancement_en_ligne(monkeypatch, lance):
     assert (recu["serveur"]["host"], recu["serveur"]["port"]) == ("0.0.0.0", 8080)
     assert recu["serveur"]["forwarded_allow_ips"] == "*"  # le HTTPS s'arrête au proxy de Cloud Run
     assert recu["app"] == {"session_ttl_s": 3600}  # pas de navigateur à ouvrir
+
+
+# Démarrage
+
+def test_premiere_detection_faite_au_demarrage(monkeypatch):
+    # la première est bien plus lente : au serveur de l'attendre, pas au premier visiteur
+    textes = []
+
+    class Espion(RulesDetector):
+        def detect(self, text):
+            textes.append(text)
+            return super().detect(text)
+
+    monkeypatch.setattr("src.app.server.build_detector", Espion)
+    with TestClient(create_app(), base_url="http://127.0.0.1"):
+        assert len(textes) == 1

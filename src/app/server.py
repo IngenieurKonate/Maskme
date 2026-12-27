@@ -77,6 +77,9 @@ def create_app(detector: Detector | None = None, send=send_message,
         if etat["detector"] is None:
             print("Chargement du modèle…")
             etat["detector"] = build_detector()
+            # la toute première détection prend plusieurs secondes : on la fait ici,
+            # pour que le premier visiteur ne l'attende pas
+            etat["detector"].detect("Bonjour, je suis Awa.")
         if open_browser_at:
             webbrowser.open(open_browser_at)
         yield
