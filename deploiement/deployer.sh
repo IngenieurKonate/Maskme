@@ -2,6 +2,7 @@
 # Construit l'image et met l'application en ligne sur Cloud Run.
 #
 #   PROJET=mon-projet-gcp ./deploiement/deployer.sh
+#   PROJET=mon-projet-gcp IMAGE=<image déjà construite> ./deploiement/deployer.sh
 #
 # À préparer une seule fois : gcloud auth login, un projet avec facturation, les API
 # run, cloudbuild, artifactregistry et secretmanager, le dépôt d'images « maskme »,
@@ -19,26 +20,31 @@ if [[ -f .env ]]; then set -a; source .env; set +a; fi
 : "${RACINE_DRIVE:?RACINE_DRIVE manque (voir .env.example)}"
 : "${LLM_MODEL:?LLM_MODEL manque (voir .env.example)}"
 
-IMAGE="$REGION-docker.pkg.dev/$PROJET/maskme/app:$(git rev-parse --short HEAD)"
+if [[ -z "${IMAGE:-}" ]]; then
+  IMAGE="$REGION-docker.pkg.dev/$PROJET/maskme/app:$(git rev-parse --short HEAD)"
 
-# Dossier d'envoi à part, hors du dépôt : on n'y met que le nécessaire. .env ne peut pas partir
-# dans l'image, et le modèle ne peut ni finir sur GitHub ni être écarté par .gitignore.
-ENVOI="$(mktemp -d)"
-trap 'rm -rf "$ENVOI"' EXIT
-FINAL=models/main_model/final
-mkdir -p "$ENVOI/maskme/$FINAL"
-cp deploiement/Dockerfile deploiement/requirements.txt "$ENVOI/"
-rsync -a --exclude __pycache__ src "$ENVOI/"
-for f in config.json model.safetensors tokenizer.json tokenizer_config.json; do
-  cp "$RACINE_DRIVE/$FINAL/$f" "$ENVOI/maskme/$FINAL/"
-done
+  # Dossier d'envoi à part, hors du dépôt : on n'y met que le nécessaire. .env ne peut pas partir
+  # dans l'image, et le modèle ne peut ni finir sur GitHub ni être écarté par .gitignore.
+  ENVOI="$(mktemp -d)"
+  trap 'rm -rf "$ENVOI"' EXIT
+  FINAL=models/main_model/final
+  mkdir -p "$ENVOI/maskme/$FINAL"
+  cp deploiement/Dockerfile deploiement/requirements.txt "$ENVOI/"
+  rsync -a --exclude __pycache__ src "$ENVOI/"
+  for f in config.json model.safetensors tokenizer.json tokenizer_config.json; do
+    cp "$RACINE_DRIVE/$FINAL/$f" "$ENVOI/maskme/$FINAL/"
+  done
+  # sur le Drive, le modèle n'est lisible que par son propriétaire ; dans l'image,
+  # l'application tourne avec un autre utilisateur
+  chmod -R a+rX "$ENVOI"
 
-if [[ "${LOCAL:-}" ]]; then  # LOCAL=1 : seulement construire, avec le Docker de la machine
-  docker build -t maskme-app "$ENVOI"
-  exit
+  if [[ "${LOCAL:-}" ]]; then  # LOCAL=1 : seulement construire, avec le Docker de la machine
+    docker build -t maskme-app "$ENVOI"
+    exit
+  fi
+
+  gcloud builds submit "$ENVOI" --project "$PROJET" --region "$REGION" --tag "$IMAGE" --timeout 30m
 fi
-
-gcloud builds submit "$ENVOI" --project "$PROJET" --region "$REGION" --tag "$IMAGE" --timeout 30m
 
 # Cloud Run accepte deux adresses pour un même service ; la première se déduit du numéro de projet
 NUMERO="$(gcloud projects describe "$PROJET" --format 'value(projectNumber)')"
