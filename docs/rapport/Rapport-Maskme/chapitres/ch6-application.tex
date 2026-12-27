@@ -15,7 +15,8 @@
 
 L'application est la partie de Maskme que l'utilisateur voit : il y colle un texte ou y
 écrit à un LLM, et seule une version masquée quitte sa machine. Ce chapitre présente ses
-deux modes, ses choix techniques, son architecture et l'intégration du LLM, puis les tests
+deux modes, ses choix techniques, son architecture, le repérage des données pendant la
+frappe et l'intégration du LLM, puis les tests
 automatisés et les essais menés dans chacun des deux modes.
 
 \section{Les deux modes}
@@ -173,6 +174,67 @@ table reste telle quelle, et l'utilisateur voit l'erreur au lieu d'une valeur fa
 fichiers \code{.txt} sont lus en UTF-8, puis en latin-1 en cas d'échec ; les PDF, page par
 page avec pypdf~\cite{pypdf}. Un PDF scanné ne contient que des images, et l'application
 l'explique au lieu d'afficher une page vide.
+
+\section{Repérage pendant la frappe}
+\label{sec:reperage}
+
+En mode Conversation, l'utilisateur écrit son message dans Maskme. Il doit voir ce qui sera
+masqué avant d'envoyer, pas après : une fois le message parti, il est trop tard pour
+remarquer un oubli. Les données repérées s'allument donc en ambre pendant qu'il écrit
+(figure~\ref{fig:reperage}).
+
+\paragraph{Quand détecter.}
+Lancer le modèle à chaque touche ne servirait à rien : une détection prend en moyenne
+170~ms sur processeur (section~\ref{subsec:comparaison}), et le texte a changé entre-temps.
+La page attend une pause de 250~ms, assez courte pour paraître immédiate, assez longue pour
+ne pas partir entre deux touches. Elle envoie alors le texte à la route
+\code{/api/conversation/preview}. Le serveur le passe au détecteur combiné et ne renvoie que
+les positions et les catégories : rien n'est numéroté et la table de correspondance n'est
+pas touchée, si bien qu'un brouillon abandonné ne consomme aucune étiquette. Si
+l'utilisateur a continué d'écrire pendant la requête, la réponse est jetée, car ses
+positions ne correspondent plus au texte.
+
+\paragraph{Colorer un champ de saisie.}
+Un champ de saisie HTML (\code{textarea}) ne sait pas colorer une partie de son texte. Nous
+plaçons donc sous lui un « miroir » : un bloc qui affiche le même texte, avec la même
+police, la même taille et les mêmes retours à la ligne, et qui surligne en ambre les
+données repérées. Le texte du champ est rendu transparent. L'utilisateur lit le miroir,
+mais il écrit, sélectionne et colle dans un vrai champ de saisie, curseur compris.
+
+\paragraph{Entre deux détections.}
+Chaque frappe décale les positions renvoyées par le serveur ; sans correction, l'ambre
+glisserait sur les mauvais caractères jusqu'à la détection suivante. La page compare
+l'ancien et le nouveau texte, repère la zone modifiée, retire les données qui la touchent
+et décale celles qui la suivent. L'ambre reste ainsi en place à chaque frappe, sans
+attendre le serveur.
+
+\paragraph{Laisser en clair, puis envoyer.}
+Un clic sur une donnée en ambre la laisse en clair : elle perd sa couleur et ne garde qu'un
+trait gris (figure~\ref{fig:reperage-b}). Un second clic la masque de nouveau, et la ligne
+sous le champ tient le compte. À l'envoi, la page ne transmet que le texte et la liste des
+valeurs laissées en clair. Le serveur refait la détection sur le texte final et masque tout
+le reste : la page ne décide jamais seule de ce qui est masqué. Si le repérage a échoué,
+parce que le serveur était occupé par exemple, le message part quand même masqué.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{0.84\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{captures/13a-reperage-pendant-la-frappe}
+    \caption{Après une pause de 250~ms : quatre données en ambre.}
+    \label{fig:reperage-a}
+  \end{subfigure}\\[3mm]
+  \begin{subfigure}{0.84\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{captures/13b-reperage-laisser-en-clair}
+    \caption{Après un clic sur l'adresse du service client : elle restera en clair.}
+    \label{fig:reperage-b}
+  \end{subfigure}
+  \caption[Repérage pendant la frappe]{Repérage pendant la frappe. L'adresse du service
+    client n'est pas une donnée de l'utilisatrice ; la laisser en clair permet au LLM de la
+    recopier telle quelle dans la réclamation.}
+  \label{fig:reperage}
+\end{figure}
 
 \section{Intégration du LLM}
 \label{sec:integration-llm}
@@ -351,10 +413,9 @@ suffisent pour raisonner sur les liens entre les données ; seules leurs valeurs
 cachées.
 
 \paragraph{Conversation 3 : les treize catégories dans un message.}
-Le dernier message réunit les treize catégories (figure~\ref{fig:test-final}). Un quart
-de seconde après la dernière frappe, la page affiche en ambre quinze données à masquer ; à
-l'envoi, le serveur refait la détection, car la page ne décide jamais seule de ce qui est
-masqué. Le LLM reçoit quinze étiquettes : deux noms, deux e-mails et une donnée de chacune
+Le dernier message réunit les treize catégories (figure~\ref{fig:test-final}). Avant
+l'envoi, la page affiche en ambre quinze données à masquer (section~\ref{sec:reperage}).
+Le LLM reçoit quinze étiquettes : deux noms, deux e-mails et une donnée de chacune
 des onze autres catégories. Les pièges restent en clair, à juste titre : un numéro de
 commande, « 4400 1234 5678 9010 », qui a la forme d'une carte mais échoue à la clé de
 Luhn, et la date d'expiration du passeport, qui n'est pas une date de naissance.
