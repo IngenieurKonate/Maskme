@@ -55,12 +55,10 @@ if [[ -n "$AUTRE" && "$AUTRE" != "$HOTES" ]]; then HOTES="$HOTES,$AUTRE"; fi
 
 # max-instances 1 : les sessions sont en mémoire, deux instances ne les partageraient pas
 # min-instances 0 : rien à payer quand personne ne l'utilise
-# OMP_NUM_THREADS : PyTorch voit les 6 processeurs de la machine hôte et lance trop de threads ;
-#   à 2, autant que de vCPU, une page prend 2 s au lieu de 5,6 s
 # cpu-boost : plus de processeur pendant le démarrage, donc un premier chargement plus court
 gcloud run deploy "$SERVICE" --project "$PROJET" --region "$REGION" --image "$IMAGE" \
   --service-account "maskme-app@$PROJET.iam.gserviceaccount.com" \
-  --cpu 2 --memory 4Gi --min-instances 0 --max-instances 1 --max 1 --cpu-boost \
+  --cpu 2 --memory 4Gi --min-instances 0 --max-instances 1 --max 1 --cpu-boost --execution-environment gen2 \
   --allow-unauthenticated \
-  --set-env-vars "^@^ALLOWED_HOSTS=$HOTES@LLM_MODEL=$LLM_MODEL@LLM_BASE_URL=${LLM_BASE_URL:-}@OMP_NUM_THREADS=2" \
+  --set-env-vars "^@^ALLOWED_HOSTS=$HOTES@LLM_MODEL=$LLM_MODEL@LLM_BASE_URL=${LLM_BASE_URL:-}" \
   --set-secrets "LLM_API_KEY=llm-api-key:latest"
