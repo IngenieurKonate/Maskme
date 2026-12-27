@@ -1,9 +1,12 @@
-"""État des deux modes : le document en cours et la conversation.
+"""État des deux modes : le document en cours et la conversation, pour chaque navigateur.
 
 Tout reste dans le processus Python ; le navigateur ne reçoit que ce qu'il affiche.
 """
 
 import re
+import secrets
+import threading
+import time
 from collections.abc import Callable
 
 from src.models.detector import Detector, Entity
@@ -114,3 +117,52 @@ class Conversation:
         return {"messages": [{"role": m["role"], "segments": split_tags(m["content"], self.session)}
                              for m in self.history],
                 "waiting": self.waiting}
+
+
+class Visitor:
+    """Un navigateur : son document, sa conversation, et le verrou qui les protège."""
+
+    def __init__(self, now: float):
+        self.document: Document | None = None
+        self.conversation = Conversation()
+        # FastAPI répond depuis plusieurs threads : un seul touche à l'état à la fois.
+        # Un verrou par navigateur : personne n'attend la détection d'un autre.
+        self.lock = threading.Lock()
+        self.last_seen = now
+
+
+class VisitorStore:
+    """Les navigateurs en cours, en mémoire seulement."""
+
+    def __init__(self, ttl_s: float | None = None, clock: Callable[[], float] = time.monotonic):
+        self.ttl_s = ttl_s  # None : jamais d'expiration (lancement local)
+        self.clock = clock
+        self._visitors: dict[str, Visitor] = {}
+        self._lock = threading.Lock()
+
+    def __len__(self) -> int:
+        return len(self._visitors)
+
+    def _purge(self) -> None:
+        # à chaque appel plutôt que par minuterie : en ligne, le processeur
+        # est coupé entre deux requêtes
+        if self.ttl_s is not None:
+            limite = self.clock() - self.ttl_s
+            self._visitors = {k: v for k, v in self._visitors.items() if v.last_seen >= limite}
+
+    def create(self) -> tuple[str, Visitor]:
+        """Ouvre une session. La clé est tirée au hasard : on ne peut pas deviner celle d'un autre."""
+        with self._lock:
+            self._purge()
+            cle = secrets.token_urlsafe(32)
+            self._visitors[cle] = Visitor(self.clock())
+            return cle, self._visitors[cle]
+
+    def get(self, key: str) -> Visitor | None:
+        """La session de ce navigateur, ou None si elle a expiré. La lire relance le délai."""
+        with self._lock:
+            self._purge()
+            visiteur = self._visitors.get(key)
+            if visiteur:
+                visiteur.last_seen = self.clock()
+            return visiteur
