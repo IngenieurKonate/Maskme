@@ -26,4 +26,9 @@ Maskme reconnaît 13 types d'informations : noms, adresses, e-mails, téléphone
 
 **Équipe :** Sylla Karamo et Konate Bachirou · Projet de fin de module NLP · BDIA 3
 
-**Code et documentation :** [github.com/IngenieurKonate/Maskme](https://github.com/IngenieurKonate/Maskme)
+**Ressources du projet :**
+
+- **Essayer Maskme en ligne** : [maskme-452916329582.europe-west1.run.app](https://maskme-452916329582.europe-west1.run.app/)
+- **Vidéo de démonstration** : [youtu.be/kdPAKauuWBc](https://youtu.be/kdPAKauuWBc)
+- **Code et documentation** : [github.com/IngenieurKonate/Maskme](https://github.com/IngenieurKonate/Maskme)
+- **Modèle sur Hugging Face** : [huggingface.co/bachirou14/maskme-camembert-pii-fr](https://huggingface.co/bachirou14/maskme-camembert-pii-fr)
