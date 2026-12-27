@@ -30,6 +30,8 @@
 
 <sub>▶ <a href="https://youtu.be/kdPAKauuWBc"><b>Voir la vidéo de présentation</b></a> · 1 min 52</sub>
 
+<sub>🌐 <a href="https://maskme-452916329582.europe-west1.run.app/"><b>Essayer Maskme en ligne</b></a> · 🤗 <a href="https://huggingface.co/bachirou14/maskme-camembert-pii-fr"><b>Le modèle sur Hugging Face</b></a></sub>
+
 </div>
 
 ---
@@ -203,6 +205,10 @@ Une application web qui tourne entièrement en local : un petit serveur **FastAP
 | **Document** | Coller un texte ou charger un `.txt` ou un `.pdf`, relire le texte masqué, l'exporter |
 | **Conversation** | Discuter avec un LLM : chaque message est masqué avant l'envoi, chaque réponse est démasquée à l'arrivée |
 
+Une **version en ligne** permet d'essayer Maskme sans rien installer : [maskme-452916329582.europe-west1.run.app](https://maskme-452916329582.europe-west1.run.app/). Elle tourne sur un serveur Google Cloud Run, donc le texte quitte la machine : elle sert à découvrir l'outil. Pour de vraies données personnelles, il faut utiliser la version locale.
+
+Le modèle principal est aussi publié sur **Hugging Face** : [huggingface.co/bachirou14/maskme-camembert-pii-fr](https://huggingface.co/bachirou14/maskme-camembert-pii-fr).
+
 ---
 
 ## Installation
@@ -233,7 +239,7 @@ Le fichier `.env` est ignoré par Git : les clés ne quittent pas la machine.
 
 ```bash
 python -m src.app                             # lancer l'application (http://127.0.0.1:8000)
-pytest                                        # lancer les tests (136)
+pytest                                        # lancer les tests (148)
 python -m scripts.evaluation.run main_model   # évaluer un modèle : scores, vitesse, matrices de confusion (ou : baseline)
 python -m scripts.models.rules.evaluate       # évaluer les règles et le système complet sur le test manuel
 python scripts/sync_reports.py                # recopier les rapports du Drive dans reports/
@@ -256,11 +262,14 @@ Pour **entraîner** un modèle, ouvrir [`notebooks/02_baseline_model.ipynb`](not
 Maskme/
 ├── configs/              # hyperparamètres : baseline, modèle principal, évaluation
 ├── data/                 # vide sur GitHub : les données sont sur le Drive (voir data/indication.md)
+├── deploiement/          # mise en ligne sur Cloud Run : image Docker, déploiement, réveil, coupure au budget
 ├── docs/
 │   ├── PRD.md            # besoin, périmètre, exigences, contrat d'interfaces
 │   ├── collaboration.*   # répartition des tâches et méthode de travail (md, tex, pdf)
 │   ├── rapport/          # rapport final (PDF et sources LaTeX) et présentation de soutenance (PDF)
 │   ├── assets/           # logos et miniature de la vidéo
+│   ├── description-maskme.md  # présentation courte et non technique du projet, avec les liens
+│   ├── huggingface/      # fiche du modèle publiée sur Hugging Face
 │   └── Proposition_projet_NLP_Filtre_local.pdf
 ├── notebooks/            # 00 exploration → 01 préparation → 02 baseline → 03 modèle principal → 04 comparaison
 ├── reports/
@@ -299,6 +308,7 @@ Le code est séparé en deux mondes qui ne se mélangent pas : `scripts/` produi
 | Détecteur à règles et détecteur combiné | ✅ Terminés et évalués |
 | Comparaison des modèles et du système complet | ✅ Terminée |
 | Application web (FastAPI) | ✅ Fonctionnelle |
+| Version en ligne (Cloud Run) | ✅ Déployée |
 | Rapport final | ✅ Terminé |
 
 </details>
@@ -309,6 +319,7 @@ Le code est séparé en deux mondes qui ne se mélangent pas : `scripts/` produi
 - [**Collaboration**](docs/collaboration.md) ([PDF](docs/collaboration.pdf)) : répartition des tâches, planning, méthode de travail.
 - [**Rapport final**](docs/rapport/Rapport-Maskme.pdf) : le projet complet, de l'exploration des données à l'application.
 - [**Présentation**](docs/rapport/Presentation-Maskme.pdf) : les slides de la soutenance.
+- [**Description du projet**](docs/description-maskme.md) : le projet expliqué simplement, avec tous les liens.
 - [**Proposition initiale**](docs/Proposition_projet_NLP_Filtre_local.pdf).
 
 ## Équipe
