@@ -30,7 +30,7 @@
 
 <sub>▶ <a href="https://youtu.be/kdPAKauuWBc"><b>Voir la vidéo de présentation</b></a> · 1 min 52</sub>
 
-<sub>🌐 <a href="https://maskme-452916329582.europe-west1.run.app/"><b>Essayer Maskme en ligne</b></a> · 🤗 <a href="https://huggingface.co/bachirou14/maskme-camembert-pii-fr"><b>Le modèle sur Hugging Face</b></a></sub>
+<sub><a href="https://maskme-452916329582.europe-west1.run.app/"><b>Essayer Maskme en ligne</b></a> · <a href="https://huggingface.co/bachirou14/maskme-camembert-pii-fr"><b>Le modèle sur Hugging Face</b></a></sub>
 
 </div>
 
