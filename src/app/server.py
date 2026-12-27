@@ -1,26 +1,30 @@
-"""Serveur local : sert la page (static/) et répond à ses appels /api/...
+"""Le serveur : sert la page (static/) et répond à ses appels /api/...
 
-N'écoute que 127.0.0.1. La détection et la table de correspondance restent ici.
+La détection et la table de correspondance restent ici. Chaque navigateur a sa session,
+reconnue par un cookie. Adresse d'écoute : voir __main__.py.
 """
 
-import threading
+import os
 import webbrowser
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, UploadFile
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from src.app.sessions import Conversation, Document
+from src.app.sessions import Conversation, Document, Visitor, VisitorStore
 from src.models.detector import Detector
 from src.services.chat_service import ChatError, NotConfiguredError, send_message
 from src.services.file_reader_service import FileReadError, NoTextError, read_file
 
 STATIC = Path(__file__).parent / "static"
 MAX_FILE_MB = 20
+SESSION_COOKIE = "maskme_session"
+LOCAL_HOSTS = ["127.0.0.1", "localhost"]
 
 
 def build_detector() -> Detector:
@@ -55,12 +59,18 @@ class MessageIn(BaseModel):
     kept: list[str] = []  # valeurs que l'utilisateur a choisi de laisser en clair
 
 
+class SessionExpiredError(Exception):
+    """Le navigateur présente une session que le serveur n'a plus."""
+
+
 def create_app(detector: Detector | None = None, send=send_message,
-               open_browser_at: str | None = None) -> FastAPI:
-    """Construit l'application. Les tests passent un faux détecteur et un faux LLM."""
-    etat = {"detector": detector, "document": None, "conversation": Conversation()}
-    # FastAPI répond depuis plusieurs threads : un seul touche à l'état à la fois
-    verrou = threading.Lock()
+               open_browser_at: str | None = None, session_ttl_s: float | None = None) -> FastAPI:
+    """Construit l'application. Les tests passent un faux détecteur et un faux LLM.
+
+    session_ttl_s : durée d'une session sans activité (None : jamais effacée).
+    """
+    etat = {"detector": detector}
+    visiteurs = VisitorStore(session_ttl_s)
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -72,8 +82,10 @@ def create_app(detector: Detector | None = None, send=send_message,
         yield
 
     app = FastAPI(title="Maskme", lifespan=lifespan, docs_url=None, redoc_url=None)
-    # contre le DNS rebinding : un site externe ne peut pas viser ce serveur
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+    # contre le DNS rebinding : un site externe ne peut pas viser ce serveur.
+    # En ligne, ALLOWED_HOSTS ajoute l'adresse publique (ou plusieurs, séparées par des virgules).
+    publics = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "").split(",") if h.strip()]
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=LOCAL_HOSTS + publics)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
     @app.middleware("http")
@@ -89,27 +101,51 @@ def create_app(detector: Detector | None = None, send=send_message,
     def index():
         return FileResponse(STATIC / "index.html")
 
+    # Sessions
+
+    def visiteur_courant(request: Request, response: Response) -> Visitor:
+        cle = request.cookies.get(SESSION_COOKIE)
+        if cle:
+            visiteur = visiteurs.get(cle)
+            if visiteur is None:
+                raise SessionExpiredError
+            return visiteur
+        cle, visiteur = visiteurs.create()
+        # sans durée : le cookie disparaît avec le navigateur
+        response.set_cookie(SESSION_COOKIE, cle, httponly=True, samesite="lax",
+                            secure=request.url.scheme == "https")
+        return visiteur
+
+    Visiteur = Annotated[Visitor, Depends(visiteur_courant)]
+
+    @app.exception_handler(SessionExpiredError)
+    def session_expiree(_request, _erreur):
+        reponse = JSONResponse(status_code=410, content={"detail": {
+            "code": "session_expiree", "message": "Votre session a expiré."}})
+        reponse.delete_cookie(SESSION_COOKIE)  # l'appel suivant ouvrira une session neuve
+        return reponse
+
     # Mode Document
 
-    def nouveau_document(text: str, name: str | None = None) -> dict:
+    def nouveau_document(visiteur: Visitor, text: str, name: str | None = None) -> dict:
         entites = etat["detector"].detect(text)
-        with verrou:
-            etat["document"] = Document(text, entites, name)
-            return etat["document"].view()
+        with visiteur.lock:
+            visiteur.document = Document(text, entites, name)
+            return visiteur.document.view()
 
-    def document_courant() -> Document:
-        if etat["document"] is None:
+    def document_courant(visiteur: Visitor) -> Document:
+        if visiteur.document is None:
             raise HTTPException(404, "Aucun document en cours.")
-        return etat["document"]
+        return visiteur.document
 
     @app.post("/api/document")
-    def masquer_texte(entree: TextIn):
+    def masquer_texte(entree: TextIn, visiteur: Visiteur):
         if not entree.text.strip():
             raise HTTPException(422, "Le texte est vide.")
-        return nouveau_document(entree.text)
+        return nouveau_document(visiteur, entree.text)
 
     @app.post("/api/document/file")
-    def masquer_fichier(file: UploadFile):
+    def masquer_fichier(file: UploadFile, visiteur: Visiteur):
         contenu = file.file.read(MAX_FILE_MB * 1024 * 1024 + 1)
         if len(contenu) > MAX_FILE_MB * 1024 * 1024:
             raise HTTPException(413, f"Ce fichier dépasse {MAX_FILE_MB} Mo.")
@@ -121,12 +157,12 @@ def create_app(detector: Detector | None = None, send=send_message,
             raise HTTPException(422, {"code": "illisible", "message": str(erreur)}) from erreur
         if not texte.strip():
             raise HTTPException(422, {"code": "vide", "message": "Ce fichier est vide."})
-        return nouveau_document(texte, file.filename)
+        return nouveau_document(visiteur, texte, file.filename)
 
     @app.post("/api/document/toggle")
-    def laisser_en_clair(entree: ToggleIn):
-        with verrou:
-            document = document_courant()
+    def laisser_en_clair(entree: ToggleIn, visiteur: Visiteur):
+        with visiteur.lock:
+            document = document_courant(visiteur)
             try:
                 document.toggle(entree.tag)
             except KeyError as erreur:
@@ -134,9 +170,9 @@ def create_app(detector: Detector | None = None, send=send_message,
             return document.view()
 
     @app.post("/api/document/mask")
-    def masquer_a_la_main(entree: SelectionIn):
-        with verrou:
-            document = document_courant()
+    def masquer_a_la_main(entree: SelectionIn, visiteur: Visiteur):
+        with visiteur.lock:
+            document = document_courant(visiteur)
             if not 0 <= entree.start < entree.end <= len(document.text):
                 raise HTTPException(422, "Sélection hors du texte.")
             try:
@@ -146,32 +182,32 @@ def create_app(detector: Detector | None = None, send=send_message,
             return document.view()
 
     @app.delete("/api/document")
-    def effacer():
-        with verrou:
-            etat["document"] = None
+    def effacer(visiteur: Visiteur):
+        with visiteur.lock:
+            visiteur.document = None
         return {}
 
     # Mode Conversation
 
     @app.post("/api/conversation/preview")
-    def reperer(entree: TextIn):
+    def reperer(entree: TextIn, _visiteur: Visiteur):
         """Repérage pendant la frappe. Rien n'est numéroté à ce stade."""
         return {"entities": [{"start": e.start, "end": e.end, "label": e.label, "text": e.text}
                              for e in etat["detector"].detect(entree.text)]}
 
     @app.post("/api/conversation/messages")
-    def ajouter_message(entree: MessageIn):
+    def ajouter_message(entree: MessageIn, visiteur: Visiteur):
         """Masque le message et l'ajoute au fil. La réponse se demande à part (/reply) :
         la page peut afficher le message protégé pendant l'attente."""
         if not entree.text.strip():
             raise HTTPException(422, "Le message est vide.")
-        with verrou:
-            etat["conversation"].add_user_message(entree.text, etat["detector"], entree.kept)
-            return etat["conversation"].view()
+        with visiteur.lock:
+            visiteur.conversation.add_user_message(entree.text, etat["detector"], entree.kept)
+            return visiteur.conversation.view()
 
     @app.post("/api/conversation/reply")
-    def demander_reponse():
-        conversation = etat["conversation"]
+    def demander_reponse(visiteur: Visiteur):
+        conversation = visiteur.conversation
         if not conversation.waiting:
             raise HTTPException(409, "Aucun message en attente de réponse.")
         try:
@@ -183,13 +219,13 @@ def create_app(detector: Detector | None = None, send=send_message,
         return conversation.view()
 
     @app.get("/api/conversation")
-    def lire_conversation():
-        return etat["conversation"].view()
+    def lire_conversation(visiteur: Visiteur):
+        return visiteur.conversation.view()
 
     @app.post("/api/conversation/new")
-    def nouvelle_conversation():
-        with verrou:
-            etat["conversation"] = Conversation()  # la numérotation repart de 1
-            return etat["conversation"].view()
+    def nouvelle_conversation(visiteur: Visiteur):
+        with visiteur.lock:
+            visiteur.conversation = Conversation()  # la numérotation repart de 1
+            return visiteur.conversation.view()
 
     return app
